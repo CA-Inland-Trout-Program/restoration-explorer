@@ -57,4 +57,6 @@ Open `index.html` in a browser (double-click works) and check:
 8. Copy the URL with a selection, open it in a new tab, and confirm the same view appears.
 
 ## Deploy
-GitHub Pages from the `main` branch root. Commit and push only when Nick asks.
+Repo: https://github.com/nick4rivers/ca-inland-trout-restoration-explorer
+Live site: https://nick4rivers.github.io/ca-inland-trout-restoration-explorer/
+GitHub Pages deploys from the `main` branch root on every push. Commit and push only when Nick asks.
