@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CA Inland Trout Project Explorer | Trout Unlimited</title>
+  <meta name="description" content="Explore Trout Unlimited's low-tech process-based restoration projects in California's mountain meadows: maps, as-built structures, field photos, and build statistics.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-view="map">
+
+<header class="topbar">
+  <button id="sidebar-toggle" class="icon-btn only-mobile" aria-label="Show project list">☰</button>
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">TU</div>
+    <div>
+      <h1>CA Inland Trout Project Explorer</h1>
+      <p>Low-tech process-based restoration in California's mountain meadows</p>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <button data-view="map" class="active">Map</button>
+    <button data-view="photos">Photos</button>
+    <button data-view="stats">Build stats</button>
+  </nav>
+  <button id="about-btn" class="btn btn-ghost">About</button>
+</header>
+
+<div class="filterbar" role="search">
+  <select id="f-project" aria-label="Project"></select>
+  <select id="f-area" aria-label="Project area"></select>
+  <select id="f-year" aria-label="Year built"></select>
+  <select id="f-type" aria-label="Structure type"></select>
+  <button id="f-reset" class="btn btn-sm">Reset</button>
+  <span id="f-summary" class="muted"></span>
+  <span id="data-stamp" class="stamp"></span>
+</div>
+
+<main>
+  <!-- MAP -->
+  <section id="view-map" class="view active">
+    <aside id="sidebar">
+      <div id="area-summary" class="summary" hidden></div>
+      <div class="sidebar-tools">
+        <input id="area-search" type="search" placeholder="Find a meadow or project…" aria-label="Find a project area">
+        <label class="check"><input type="checkbox" id="show-planned"> Show planned areas</label>
+      </div>
+      <div id="area-list"></div>
+    </aside>
+    <div id="map" aria-label="Map of project areas and structures"></div>
+  </section>
+
+  <!-- PHOTOS -->
+  <section id="view-photos" class="view">
+    <div class="photo-toolbar">
+      <div><h2>Field photos</h2><p id="photo-count" class="muted"></p></div>
+      <div class="photo-controls">
+        <label class="check"><input type="checkbox" id="photo-visits" checked> Include key-structure visits</label>
+        <select id="photo-sort" aria-label="Sort photos">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="area">By project area</option>
+        </select>
+        <button id="photo-zip" class="btn btn-primary">Download as .zip</button>
+        <span id="photo-zip-note" class="muted small"></span>
+      </div>
+    </div>
+    <p class="hint">Click a photo to view it full size. Use ⤓ to download the original, or drag any photo straight to your desktop or into a document.</p>
+    <div id="photo-grid" class="photo-grid"></div>
+    <p id="photo-empty" class="muted pad" hidden>No photos for this selection yet.</p>
+    <button id="photo-more" class="btn more" hidden>Show more</button>
+  </section>
+
+  <!-- STATS -->
+  <section id="view-stats" class="view">
+    <div class="stats-head">
+      <h2>Build statistics</h2>
+      <p class="muted">Showing: <b id="stats-scope"></b>. Time charts show every build year for the selection.</p>
+    </div>
+    <div id="kpis" class="kpis"></div>
+    <div class="chart-grid">
+      <div class="card"><h3>Structures built each season, by type</h3><div class="chart-box"><canvas id="chart-year"></canvas></div></div>
+      <div class="card"><h3>Cumulative structures over time</h3><div class="chart-box"><canvas id="chart-cum"></canvas></div></div>
+      <div class="card wide"><h3>Each project area, by build season</h3><div id="chart-areas-wrap" class="chart-box"><canvas id="chart-areas"></canvas></div></div>
+      <div class="card wide"><h3>Structures by project area and season</h3><div class="table-wrap"><table id="stats-table" class="stats-table"></table></div></div>
+    </div>
+  </section>
+</main>
+
+<!-- Lightbox -->
+<div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="lb-stage">
+    <button id="lb-prev" class="lb-nav prev" aria-label="Previous photo">‹</button>
+    <img id="lb-img" alt="">
+    <button id="lb-next" class="lb-nav next" aria-label="Next photo">›</button>
+  </div>
+  <aside class="lb-panel">
+    <div class="lb-top"><span id="lb-count" class="muted"></span><button id="lb-close" class="icon-btn" aria-label="Close">✕</button></div>
+    <h3 id="lb-title"></h3>
+    <div id="lb-meta" class="lb-meta"></div>
+    <div class="lb-actions">
+      <button id="lb-dl" class="btn btn-primary">Download original</button>
+      <a id="lb-open" class="btn" target="_blank" rel="noopener">Open full size</a>
+    </div>
+    <p class="muted small">Tip: drag the photo to your desktop to save it.</p>
+    <div id="lb-through-time" class="through-time" hidden>
+      <h4>This structure through time</h4>
+      <div class="tt-strip"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- About -->
+<div id="about" class="modal" hidden>
+  <div class="modal-card">
+    <button id="about-close" class="icon-btn" aria-label="Close">✕</button>
+    <h2>About the Project Explorer</h2>
+    <p>Trout Unlimited and its partners use <b>low-tech process-based restoration (LTPBR)</b>, which means hand-built, wood-and-sod structures such as beaver dam analogs (BDAs) and post-assisted log structures (PALS), to slow water, reconnect incised channels to their floodplains, and rebuild wet meadows that support native trout.</p>
+    <p>Every point on this map is a structure that a crew built and mapped in the field. Photos come straight from the field record, and <b>key structures</b> are revisited over the years to show how each site changes.</p>
+    <p class="muted small">Data are read live from Trout Unlimited's ArcGIS Online feature services on each visit. Photos may be downloaded and shared with credit to Trout Unlimited.</p>
+  </div>
+</div>
+
+<div id="loading" class="loading"><div class="spinner"></div><p id="loading-msg">Loading live project data…</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
