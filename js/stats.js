@@ -22,7 +22,7 @@
       card(list.length.toLocaleString(), 'structures built', '') +
       card(areas.size, 'project areas treated', projects.size + ' project' + (projects.size === 1 ? '' : 's')) +
       card(years.size, 'build seasons', U.yearRange(years)) +
-      card(keyN, 'key structures', 'tracked with repeat photos') +
+      card(keyN, 'monitored structures', 'revisited and re-photographed') +
       card(photos.length.toLocaleString(), 'field photos', '');
   }
 

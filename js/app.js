@@ -1,7 +1,7 @@
 /* App controller: shared filter state, sidebar, view tabs, URL hash. */
 (function () {
   const U = PX.util;
-  const state = { view: 'map', project: '', area: '', year: '', type: '', showPlanned: false, includeVisits: true, sort: 'new' };
+  const state = { view: 'map', project: '', area: '', year: '', type: '', showPlanned: true, includeVisits: true, sort: 'new' };
   let D = null;           // loaded data
   let lastFit = '';
 
@@ -60,6 +60,8 @@
 
     const types = [...U.countBy(all, s => s.type)].sort((a, b) => b[1] - a[1]).map(x => x[0]);
     $('f-type').innerHTML = opt('', 'All structure types', state.type) + types.map(t => opt(t, t, state.type)).join('');
+    ['project', 'area', 'year', 'type'].forEach(k => $('f-' + k).classList.toggle('on', !!state[k]));
+    $('f-reset').hidden = !(state.project || state.area || state.year || state.type);
   }
 
   // ---------- Sidebar ----------
@@ -164,6 +166,7 @@
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + state.view));
     document.body.dataset.view = state.view;
+    $('back-btn').hidden = state.view === 'map';
     if (state.view === 'map') PX.map.invalidate();
   }
 
@@ -197,6 +200,7 @@
   }
 
   function setState(patch, opts) {
+    const prevView = state.view;
     if ('project' in patch && !('area' in patch) && patch.project !== state.project) patch.area = '';
     Object.assign(state, patch);
     // keep project consistent with area
@@ -206,25 +210,33 @@
       const f = D.areas.find(x => x.properties.Area_Name === state.area);
       state.project = (s && s.project) || (f && f.properties.Project_Name) || '';
     }
+    // A view change adds a history entry, so the browser / phone back button returns to the map
+    if (state.view !== prevView) { navPush = true; leftMapByTab = prevView === 'map'; }
     render(opts);
   }
 
   // ---------- URL hash (shareable links) ----------
   const HASH_KEYS = ['view', 'project', 'area', 'year', 'type'];
+  let navPush = false, leftMapByTab = false;
   function writeHash() {
     const p = new URLSearchParams();
     HASH_KEYS.forEach(k => { if (state[k] && !(k === 'view' && state[k] === 'map')) p.set(k, state[k]); });
     const h = p.toString();
-    history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+    const url = h ? '#' + h : location.pathname + location.search;
+    if (navPush) history.pushState(null, '', url); else history.replaceState(null, '', url);
+    navPush = false;
   }
-  function readHash() {
+  function readHash(reset) {
     const p = new URLSearchParams(location.hash.slice(1));
-    HASH_KEYS.forEach(k => { if (p.get(k)) state[k] = p.get(k); });
+    HASH_KEYS.forEach(k => { if (p.get(k)) state[k] = p.get(k); else if (reset) state[k] = k === 'view' ? 'map' : ''; });
   }
 
   // ---------- Wiring ----------
   function wire() {
     document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setState({ view: b.dataset.view }));
+    // Step back in history when we came from the map, so the browser back button stays in step
+    $('back-btn').onclick = () => { if (leftMapByTab) { leftMapByTab = false; history.back(); } else setState({ view: 'map' }); };
+    window.addEventListener('popstate', () => { if (!D) return; readHash(true); leftMapByTab = false; render(); });
     $('f-project').onchange = e => setState({ project: e.target.value });
     $('f-area').onchange = e => setState({ area: e.target.value });
     $('f-year').onchange = e => setState({ year: e.target.value });
@@ -280,6 +292,7 @@
         $('loading-msg').textContent = 'Loading design specs…';
         D.specs = await PX.design.load(D.structures);
         PX.map.enableSpecs(true);
+        document.body.classList.add('has-design');
         $('tab-plan').hidden = false;
         PX.design.init({
           onArea: area => setState({ area, project: '' }),

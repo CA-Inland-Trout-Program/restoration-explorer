@@ -72,7 +72,7 @@
     fig.innerHTML =
       '<img loading="lazy" decoding="async" alt="' + U.esc(p.s.type + ' at ' + p.s.area) + '" src="' + U.sized(p.url, 480) + '" srcset="' + U.sized(p.url, 480) + ' 1x, ' + U.sized(p.url, 960) + ' 2x">' +
       '<figcaption><b>' + U.esc(p.s.area) + '</b><span>' + U.esc(p.s.type) + ' · ' + U.fmtDate(p.date, p.s.year) + '</span>' +
-      (p.kind !== 'As-built' ? '<em class="chip">Visit</em>' : '') + '</figcaption>' +
+      (p.kind !== 'As-built' ? '<em class="chip">Monitoring visit</em>' : '') + '</figcaption>' +
       '<button class="tile-dl" title="Download original" aria-label="Download original">⤓</button>';
     const img = fig.querySelector('img');
     attachDrag(img, p);
@@ -144,11 +144,11 @@
     attachDragOnce(img);
     const s = p.s;
     document.getElementById('lb-title').innerHTML =
-      '<i style="background:' + PX.map.colorFor(s.type) + '"></i>' + U.esc(s.type) + (s.key ? ' <span class="badge">Key structure</span>' : '');
+      '<i style="background:' + PX.map.colorFor(s.type) + '"></i>' + U.esc(s.type) + (s.key ? ' <span class="badge">Monitoring visits</span>' : '');
     document.getElementById('lb-meta').innerHTML =
       '<div><span>Project area</span>' + U.esc(s.area) + '</div>' +
       '<div><span>Project</span>' + U.esc(s.project || '–') + '</div>' +
-      '<div><span>' + (p.kind === 'As-built' ? 'Built' : 'Visit') + '</span>' + U.fmtDate(p.date, s.year) + '</div>' +
+      '<div><span>' + (p.kind === 'As-built' ? 'Built' : 'Visited') + '</span>' + U.fmtDate(p.date, s.year) + '</div>' +
       '<div><span>Photo type</span>' + U.esc(p.kind) + '</div>' +
       ([s.L, s.W, s.H].some(v => v != null) ? '<div><span>Size L×W×H</span>' + [s.L, s.W, s.H].map(v => v == null ? '–' : v).join(' × ') + '</div>' : '') +
       '<div><span>Original file</span>' + U.esc(p.origName || '') + ' (' + U.fmtMB(p.size || 0) + ')</div>' +

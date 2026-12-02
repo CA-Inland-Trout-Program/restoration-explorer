@@ -18,7 +18,7 @@
 
   // e.g. 20240910_Brown_BDA_1011_752.jpg
   function photoFileName(p) {
-    const kind = p.kind === 'As-built' ? slug(p.s.type) : 'Key_Visit_' + slug(p.s.type);
+    const kind = p.kind === 'As-built' ? slug(p.s.type) : 'Monitoring_Visit_' + slug(p.s.type);
     return ymd(p.date) + '_' + slug(p.s.area) + '_' + kind + '_' + p.s.oid + '_' + p.id.slice(1) + '.jpg';
   }
 

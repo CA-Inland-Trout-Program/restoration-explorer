@@ -131,7 +131,7 @@
     const byGid = new Map(structures.map(s => [s.gid, s]));
     const byOid = new Map(structures.map(s => [s.oid, s]));
 
-    // --- Key structure visits (linked to parent structure)
+    // --- Monitoring visits (related table Key_Structure_Visits, linked to the parent structure)
     const visits = [];
     for (const f of visitFeats) {
       const a = f.attributes;
@@ -139,7 +139,7 @@
       if (!parent) continue;
       visits.push({ oid: a.objectid, parent, date: a.Visit_Date || null, comments: clean(a.Visit_Comments) });
     }
-    visits.forEach(v => { v.parent.key = true; });   // anything with a repeat visit is a key structure
+    visits.forEach(v => { v.parent.key = true; });   // s.key = structure has monitoring visits
     const visitByOid = new Map(visits.map(v => [v.oid, v]));
 
     // --- Photos (attachments on both layers)
@@ -166,7 +166,7 @@
       for (const at of g.attachmentInfos) {
         if (!PX.util.isImage(at)) continue;
         const p = { id: 'v' + at.id, url: at.url, size: at.size, origName: at.name,
-          kind: 'Key structure visit', s: v.parent, date: v.date, comments: v.comments };
+          kind: 'Monitoring visit', s: v.parent, date: v.date, comments: v.comments };
         v.parent.photos.push(p); photos.push(p);
       }
     }

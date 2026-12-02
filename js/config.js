@@ -48,12 +48,15 @@ window.PX = window.PX || {};
     // Default map view (California inland trout range)
     initialView: { center: [37.3, -119.6], zoom: 6 },
 
+    // First entry is the default. 'labels' (optional) draws a reference layer on top.
+    // USGS 'USGSImageryTopo' stopped serving tiles in Dec 2026, so it was removed.
     basemaps: [
       {
-        name: 'Imagery + topo (USGS)',
-        url: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}',
-        attribution: 'USGS The National Map',
-        maxNativeZoom: 16, maxZoom: 20,
+        name: 'Imagery + labels (Esri)',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        labels: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        attribution: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+        maxNativeZoom: 19, maxZoom: 20,
       },
       {
         name: 'Imagery (Esri)',
@@ -114,7 +117,7 @@ window.PX = window.PX || {};
       matchSameType: false,    // true = the as-built must also have the same Structure_Type
     },
 
-    // Key_Structure coded value that marks a repeat-photo key structure
+    // Key_Structure coded value marking a structure chosen for monitoring visits (AGOL field name)
     keyStructureCode: 'Key Structure',
 
     // Max photos per zip download (the zip is built in the visitor's browser; ~0.8 MB per photo)

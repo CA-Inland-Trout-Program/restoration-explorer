@@ -20,12 +20,16 @@ See `PLAN.md` for goals, the platform decision and the roadmap. Keep `PLAN.md` c
 5. **Public-safety filters.** Test data and invalid records are filtered in `config.js`
    (`excludeProjects`, `excludeStructureTypes`, `showUnassignedStructures`). Fix the source data during
    QAQC rather than piling up filters; remove a filter once the data is clean.
-6. **Don't expose staff identity.** Don't display Creator, Editor, Surveyed_By, Visited_By or similar fields.
+6. **Wording.** Never show "Key Structure" in the interface. Repeat visits are **"Monitoring visits"**;
+   a structure that has them is a "monitored structure". (AGOL field/table names such as `Key_Structure`
+   stay as they are in config.)
+6a. **Don't expose staff identity.** Don't display Creator, Editor, Surveyed_By, Visited_By or similar fields.
 7. Ask Nick before adding any third-party service (analytics, hosting, fonts beyond Google Fonts).
 
 ## Layout
 ```
-index.html        page shell (header, filter bar, map/photos/stats views, lightbox, about)
+index.html        page shell (header with TU logo + back button, filter bar, map/photos/stats/plan views, lightbox, about)
+img/              TU_logo_white.svg (header logo)
 css/styles.css    all styles (TU navy/river palette; responsive at 1000px and 800px)
 js/config.js      services, fields, filters, basemaps, symbology, limits
 js/util.js        formatting, file naming, small helpers
@@ -33,26 +37,39 @@ js/data.js        REST queries (paging, attachments via POST), normalization, ph
 js/map.js         Leaflet map, area polygons, clustered structure markers, legend, popups
 js/photos.js      photo grid, lightbox, downloads (single + zip), drag-to-desktop
 js/stats.js       Chart.js dashboard + area × season table
+js/design.js      Field Fit Structure Specs: spec vs as-built matching, Build plan view, CSV/GPX crew downloads
 js/app.js         shared filter state, sidebar, tabs, URL hash, startup
 PLAN.md           platform plan and roadmap
 ```
-Script order in `index.html` matters: config → util → data → map → photos → stats → app.
+Script order in `index.html` matters: config → util → data → map → photos → stats → design → app.
 
 ## Conventions
 - Data and script files use underscores; dates in file names are 8-digit `YYYYMMDD`, no separators.
 - Downloaded photos are named `YYYYMMDD_Area_Type_OID_ATTID.jpg` (see `PX.util.photoFileName`).
 - `queryAttachments` and any request with an `objectIds` list must use POST (long GETs return 404).
+- **Bump `?v=YYYYMMDD` (add a letter for a second release that day) on every CSS/JS tag in `index.html` with each release.** GitHub Pages lets
+  browsers cache files for 10 minutes; without a new version, visitors (and testers) get old code.
+- **Schemas change during QAQC.** `PX.data.fieldsFor` asks AGOL only for fields a layer still has and
+  logs skipped names to the console. Never hard-require a field (one missing name fails the whole query;
+  `Date_of_Construction` being dropped from Project Areas took the site down on 20261202).
+- Display images through `PX.util.sized(url, w)` (AGOL resizes attachments with `?w=`); downloads,
+  drag-to-desktop and "Open full size" use the original attachment URL.
+- Project area cover images = the first image attached to each Project Areas feature (change it in AGOL).
+- Design specs: `config.design.url` must be a public, non-editable VIEW. A spec counts as built when an
+  as-built in the same area lies within `matchMeters` (or from a status field, if configured).
 - Hierarchy: Project_Name → Area_Name (project area / meadow) → Reach_Name. Project_Areas is the
   authority for names.
 
 ## Testing checklist (run after every change)
-Open `index.html` in a browser (double-click works) and check:
+Test on the live site after pushing (or open `index.html` locally), and check:
 1. Loads with no console errors; the "Live from ArcGIS Online" stamp appears.
 2. Map: clusters at state scale; clicking an area card or polygon zooms to it and highlights it.
 3. Popup → "View photos" opens the lightbox; arrows/keyboard work; "through time" strip appears for key structures.
 4. Download original saves a renamed JPG; dragging a photo to the desktop saves it (Chrome/Edge).
 5. Photos tab: filters apply; zip enables at ≤ `zipMaxPhotos`.
 6. Build stats: KPIs and four panels render; clicking an area in the table selects it.
+6b. Build plan (when `design.url` is set): KPIs, per-area progress, list, CSV and GPX download; spec rings on the map.
+6c. Basemap tiles actually load (tile services do get retired).
 7. Mobile width (< 800px): ☰ opens the sidebar, the lightbox stacks vertically.
 8. Copy the URL with a selection, open it in a new tab, and confirm the same view appears.
 
@@ -60,3 +77,5 @@ Open `index.html` in a browser (double-click works) and check:
 Repo: https://github.com/nick4rivers/ca-inland-trout-restoration-explorer
 Live site: https://nick4rivers.github.io/ca-inland-trout-restoration-explorer/
 GitHub Pages deploys from the `main` branch root on every push. Commit and push only when Nick asks.
+Nick commits and pushes from GitHub Desktop on his Mac (the Claude Team account has no GitHub connector);
+Claude edits the clone in his connected folder.

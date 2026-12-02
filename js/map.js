@@ -16,7 +16,9 @@
 
     const bases = {};
     C.basemaps.forEach((b, i) => {
-      const l = L.tileLayer(b.url, { attribution: b.attribution, maxZoom: b.maxZoom || 19, maxNativeZoom: b.maxNativeZoom });
+      const opts = { attribution: b.attribution, maxZoom: b.maxZoom || 19, maxNativeZoom: b.maxNativeZoom };
+      const base = L.tileLayer(b.url, opts);
+      const l = b.labels ? L.layerGroup([base, L.tileLayer(b.labels, { maxZoom: opts.maxZoom, maxNativeZoom: 19 })]) : base;
       bases[b.name] = l;
       if (i === 0) l.addTo(map);
     });
@@ -101,7 +103,7 @@
       ? '<button class="btn btn-primary btn-sm" data-open-structure="' + s.oid + '">View ' + s.photos.length + ' photo' + (s.photos.length > 1 ? 's' : '') + '</button>' : '<p class="muted">No photos yet</p>';
     return '<div class="pop">' + thumb +
       '<div class="pop-body"><div class="pop-type"><i style="background:' + colorFor(s.type) + '"></i>' + U.esc(s.type) +
-      (s.key ? ' <span class="badge">Key structure</span>' : '') + '</div>' +
+      (s.key ? ' <span class="badge">Monitoring visits</span>' : '') + '</div>' +
       '<div class="pop-area">' + U.esc(s.area || '') + ' · ' + U.esc(s.project || '') + '</div>' +
       '<div class="pop-grid"><div><span>Built</span>' + U.fmtDate(s.dateBuilt, s.year) + '</div>' + dims +
       (s.mimics ? '<div><span>Mimics</span>' + U.esc(s.mimics) + '</div>' : '') + '</div>' +
@@ -192,16 +194,16 @@
     lg.onAdd = () => {
       const d = L.DomUtil.create('div', 'px-legend');
       const items = Object.keys(C.typeColors).filter(k => k !== 'default');
-      d.innerHTML = '<button class="legend-toggle" type="button">Legend ▾</button><div class="legend-body">' +
+      d.innerHTML = '<button class="legend-toggle" type="button">Legend</button><div class="legend-body">' +
         items.map(k => '<div><i style="background:' + C.typeColors[k] + '"></i>' + k + '</div>').join('') +
-        '<div><i class="key"></i>Key structure (repeat-photo site)</div>' +
+        '<div><i class="key"></i>Structure with monitoring visits</div>' +
         '<div class="lg-spec"><i class="ring"></i>Design spec, to build</div>' +
         '<div class="lg-spec"><i class="ring filled"></i>Design spec, built</div>' +
         '<div><i class="poly built"></i>Project area (built)</div>' +
         '<div><i class="poly planned"></i>Project area (planned / no structures yet)</div></div>';
       L.DomEvent.disableClickPropagation(d);
       d.querySelector('.legend-toggle').onclick = () => d.classList.toggle('collapsed');
-      if (window.innerWidth < 800) d.classList.add('collapsed');
+      d.classList.add('collapsed');
       return d;
     };
     lg.addTo(map);
