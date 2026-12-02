@@ -27,6 +27,7 @@
     <button data-view="map" class="active">Map</button>
     <button data-view="photos">Photos</button>
     <button data-view="stats">Build stats</button>
+    <button data-view="plan" id="tab-plan" hidden>Build plan</button>
   </nav>
   <button id="about-btn" class="btn btn-ghost">About</button>
 </header>
@@ -90,6 +91,31 @@
       <div class="card wide"><h3>Structures by project area and season</h3><div class="table-wrap"><table id="stats-table" class="stats-table"></table></div></div>
     </div>
   </section>
+
+  <!-- BUILD PLAN (design specs vs as-built) -->
+  <section id="view-plan" class="view">
+    <div class="stats-head plan-head">
+      <div>
+        <h2>Build plan</h2>
+        <p class="muted">Field-fit design compared with what crews have built. Showing: <b id="plan-scope"></b></p>
+      </div>
+      <div class="plan-dl">
+        <button id="plan-csv" class="btn">Download list (.csv)</button>
+        <button id="plan-gpx" class="btn btn-primary">GPS waypoints (.gpx)</button>
+      </div>
+    </div>
+    <div id="plan-kpis" class="kpis"></div>
+    <div id="plan-progress"></div>
+    <div class="chart-grid">
+      <div class="card"><h3>Progress by project area</h3><div id="plan-areas" class="plan-areas"></div></div>
+      <div class="card"><h3>By structure type</h3><div class="table-wrap"><table id="plan-types" class="stats-table"></table></div></div>
+      <div class="card wide">
+        <h3 id="plan-count"></h3>
+        <p class="muted small">A structure counts as built when an as-built structure has been mapped at its location. Click a location to find it on the map. The GPX file loads into Avenza, Gaia, CalTopo and most handheld GPS units.</p>
+        <div class="table-wrap"><table id="plan-list" class="stats-table plan-list"></table></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!-- Lightbox -->
@@ -138,6 +164,7 @@
 <script src="js/map.js"></script>
 <script src="js/photos.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/design.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

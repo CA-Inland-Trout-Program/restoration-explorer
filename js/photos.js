@@ -70,7 +70,7 @@
     const fig = document.createElement('figure');
     fig.className = 'tile';
     fig.innerHTML =
-      '<img loading="lazy" decoding="async" alt="' + U.esc(p.s.type + ' at ' + p.s.area) + '" src="' + p.url + '">' +
+      '<img loading="lazy" decoding="async" alt="' + U.esc(p.s.type + ' at ' + p.s.area) + '" src="' + U.sized(p.url, 480) + '" srcset="' + U.sized(p.url, 480) + ' 1x, ' + U.sized(p.url, 960) + ' 2x">' +
       '<figcaption><b>' + U.esc(p.s.area) + '</b><span>' + U.esc(p.s.type) + ' · ' + U.fmtDate(p.date, p.s.year) + '</span>' +
       (p.kind !== 'As-built' ? '<em class="chip">Visit</em>' : '') + '</figcaption>' +
       '<button class="tile-dl" title="Download original" aria-label="Download original">⤓</button>';
@@ -139,7 +139,7 @@
     const img = document.getElementById('lb-img');
     img.classList.add('loading');
     img.onload = () => img.classList.remove('loading');
-    img.src = p.url;
+    img.src = U.sized(p.url, 1800);
     img.alt = p.s.type + ' at ' + p.s.area;
     attachDragOnce(img);
     const s = p.s;
@@ -163,7 +163,7 @@
       tt.hidden = false;
       tt.querySelector('.tt-strip').innerHTML = sib.map((q, i) =>
         '<button class="tt-thumb' + (q === p ? ' active' : '') + '" data-i="' + i + '" title="' + U.esc(q.kind + ' · ' + U.fmtDate(q.date, s.year)) + '">' +
-        '<img loading="lazy" src="' + q.url + '" alt=""><span>' + (q.date ? new Date(q.date).getFullYear() : s.year || '') + '</span></button>').join('');
+        '<img loading="lazy" src="' + U.sized(q.url, 240) + '" alt=""><span>' + (q.date ? new Date(q.date).getFullYear() : s.year || '') + '</span></button>').join('');
       tt.querySelectorAll('.tt-thumb').forEach(b => b.onclick = () => {
         const q = sib[+b.dataset.i];
         const i = lbList.indexOf(q);
@@ -173,7 +173,7 @@
     } else tt.hidden = true;
 
     // Preload neighbours
-    [lbIdx - 1, lbIdx + 1].forEach(i => { if (lbList[i]) { const im = new Image(); im.src = lbList[i].url; } });
+    [lbIdx - 1, lbIdx + 1].forEach(i => { if (lbList[i]) { const im = new Image(); im.src = U.sized(lbList[i].url, 1800); } });
   }
 
   let dragBound = false;

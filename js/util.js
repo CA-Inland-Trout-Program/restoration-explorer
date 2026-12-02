@@ -36,5 +36,12 @@
     return m;
   }
 
-  PX.util = { esc, fmtDate, ymd, slug, photoFileName, fmtMB, yearRange, countBy };
+  // AGOL hosted layers resize image attachments on request (?w=pixels), e.g. a 9 MB photo
+  // comes back at ~70 KB with w=400. Use for display; downloads always use the original url.
+  const sized = (url, w) => (url ? url + (url.includes('?') ? '&' : '?') + 'w=' + w : '');
+
+  // Some attachments are stored as application/octet-stream; trust the file extension too.
+  const isImage = at => /^image\//.test(at.contentType || '') || /\.(jpe?g|png|gif|webp|heic)$/i.test(at.name || '');
+
+  PX.util = { esc, fmtDate, ymd, slug, photoFileName, fmtMB, yearRange, countBy, sized, isImage };
 })();

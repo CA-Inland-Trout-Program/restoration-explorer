@@ -85,6 +85,33 @@ window.PX = window.PX || {};
     },
 
     // Photo downloads
+    // ---- Design layer: Field Fit Structure Specs (planned structures for crews and partners)
+    // url: PUBLIC, query-only VIEW of item 5cb43d6778804df2a7e6010f8913ca3a (never the source layer).
+    // Leave url empty to hide everything design-related.
+    design: {
+      url: '',
+      // Field names in the spec layer. Set any you don't have to null.
+      fields: {
+        oid: 'objectid',
+        project: 'Project_Name',
+        area: 'Area_Name',
+        reach: 'Reach_Name',
+        type: 'Structure_Type',
+        length: 'Structure_Length',
+        width: 'Structure_Width',
+        height: 'Structure_Height',
+        notes: 'Structure_Comments',
+        priority: null,        // e.g. 'Priority' or 'Phase' if the layer has one
+        status: null,          // e.g. 'Status'; when null, "built" is worked out by matching (below)
+      },
+      // When a status field is set: values that mean the structure is built.
+      builtValues: ['Built', 'Complete', 'Completed', 'Yes'],
+      // When no status field: a spec counts as built if an as-built structure in the same project
+      // area lies within this distance (one as-built per spec, nearest first).
+      matchMeters: 15,
+      matchSameType: false,    // true = the as-built must also have the same Structure_Type
+    },
+
     // Key_Structure coded value that marks a repeat-photo key structure
     keyStructureCode: 'Key Structure',
 

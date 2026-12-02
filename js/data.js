@@ -67,6 +67,20 @@
       return !C.excludeProjects.includes(p.Project_Name);
     });
 
+    // Cover image for each project area = its first image attachment (kept live in AGOL;
+    // swap the photo on the Project Areas feature to change the card).
+    const areaImages = new Map();
+    try {
+      const oidField = C.fields.projectAreas[0];
+      const groups = await queryAttachments(S.projectAreas, areas.map(f => f.properties[oidField]));
+      const byOid = new Map(areas.map(f => [f.properties[oidField], f.properties.Area_Name]));
+      groups.forEach(g => {
+        const name = byOid.get(g.parentObjectId);
+        const img = g.attachmentInfos.find(PX.util.isImage);
+        if (name && img && !areaImages.has(name)) areaImages.set(name, img.url);
+      });
+    } catch (e) { console.warn('[PX] project area images unavailable', e); }
+
     // --- Structures
     let unassigned = 0;
     const structures = [];
@@ -122,7 +136,7 @@
       const s = byOid.get(g.parentObjectId);
       if (!s) continue;
       for (const at of g.attachmentInfos) {
-        if (!/^image\//.test(at.contentType)) continue;
+        if (!PX.util.isImage(at)) continue;
         const p = { id: 's' + at.id, url: at.url, size: at.size, origName: at.name,
           kind: 'As-built', s, date: s.dateBuilt, comments: s.keyDesc || s.comments };
         s.photos.push(p); photos.push(p);
@@ -132,7 +146,7 @@
       const v = visitByOid.get(g.parentObjectId);
       if (!v) continue;
       for (const at of g.attachmentInfos) {
-        if (!/^image\//.test(at.contentType)) continue;
+        if (!PX.util.isImage(at)) continue;
         const p = { id: 'v' + at.id, url: at.url, size: at.size, origName: at.name,
           kind: 'Key structure visit', s: v.parent, date: v.date, comments: v.comments };
         v.parent.photos.push(p); photos.push(p);
@@ -142,8 +156,8 @@
 
     if (unassigned) console.info('[PX] ' + unassigned + ' structures have no Area_Name (hidden; QAQC backlog).');
 
-    return { areas, structures, photos, visits, unassigned, loadedAt: new Date() };
+    return { areas, areaImages, structures, photos, visits, unassigned, loadedAt: new Date() };
   }
 
-  PX.data = { load, getJSON };
+  PX.data = { load, getJSON, queryAll, queryAttachments };
 })();
