@@ -20,7 +20,7 @@
   // ---------- Load + match ----------
   async function load(structures) {
     if (!enabled()) return null;
-    const outFields = Object.values(F).filter(Boolean);
+    const outFields = await PX.data.fieldsFor(DC.url, Object.values(F));
     const feats = await PX.data.queryAll(DC.url, {
       outFields: outFields.join(','), returnGeometry: true, orderByFields: F.oid,
     });

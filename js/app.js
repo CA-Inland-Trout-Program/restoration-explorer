@@ -128,8 +128,8 @@
     if (!state.area && !state.project) { box.hidden = true; return; }
     box.hidden = false;
     const photos = filterPhotos(structs);
-    const poly = D.areas.find(f => f.properties.Area_Name === state.area);
-    const first = poly && poly.properties.Date_of_Construction;
+    const dates = structs.map(s => s.dateBuilt).filter(Boolean);
+    const first = state.area && dates.length ? Math.min.apply(null, dates) : null;
     const img = state.area && D.areaImages && D.areaImages.get(state.area);
     const types = [...U.countBy(structs, s => s.type)].sort((a, b) => b[1] - a[1]);
     const max = types.length ? types[0][1] : 1;
@@ -142,7 +142,7 @@
       '<div class="sum-kpis"><div><b>' + structs.length + '</b><span>structures</span></div>' +
       '<div><b>' + (U.yearRange(new Set(structs.map(s => s.year))) || '–') + '</b><span>built</span></div>' +
       '<div><b>' + photos.length + '</b><span>photos</span></div></div>' +
-      (first ? '<p class="muted small">First treatment: ' + U.fmtDate(first) + '</p>' : '') +
+      (first ? '<p class="muted small">First structures built: ' + U.fmtDate(first) + '</p>' : '') +
       (ds ? '<div class="sum-design"><div class="sd-head"><b>Design progress</b><span>' + ds.built + ' of ' + ds.specified + ' built · ' + ds.remaining + ' to go</span></div>' +
         PX.design.bar(ds.built, ds.specified) + '</div>' : '') +
       (types.length ? '<div class="type-bars">' + types.slice(0, 6).map(([t, n]) =>

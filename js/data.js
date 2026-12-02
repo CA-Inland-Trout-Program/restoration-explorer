@@ -43,6 +43,19 @@
     return results.flatMap(r => r.attachmentGroups || []);
   }
 
+  // Ask only for fields the layer actually has. Schemas change during QAQC (e.g. a field is
+  // removed or renamed); one missing name makes AGOL reject the whole query, so filter first.
+  const layerInfo = new Map();
+  async function fieldsFor(layerUrl, wanted) {
+    if (!layerInfo.has(layerUrl)) layerInfo.set(layerUrl, getJSON(layerUrl, {}));
+    const info = await layerInfo.get(layerUrl);
+    const have = new Map((info.fields || []).map(f => [f.name.toLowerCase(), f.name]));
+    const ok = [], missing = [];
+    wanted.filter(Boolean).forEach(n => { const real = have.get(n.toLowerCase()); real ? ok.push(real) : missing.push(n); });
+    if (missing.length) console.warn('[PX] ' + (info.name || layerUrl) + ': field(s) not found, skipped: ' + missing.join(', ') + ' (update js/config.js)');
+    return ok;
+  }
+
   const clean = v => (typeof v === 'string' ? v.trim() : v) || null;
   const normGuid = g => (g || '').replace(/[{}]/g, '').toLowerCase();
   const yearOf = ms => (ms ? String(new Date(ms).getFullYear()) : null);
@@ -51,12 +64,17 @@
     const S = C.services;
     onProgress && onProgress('Loading project areas and structures…');
 
+    const [paFields, stFields, viFields] = await Promise.all([
+      fieldsFor(S.projectAreas, C.fields.projectAreas),
+      fieldsFor(S.structures, C.fields.structures),
+      fieldsFor(S.visits, C.fields.visits),
+    ]);
     const [areasGJ, structFeats, visitFeats] = await Promise.all([
       getJSON(S.projectAreas + '/query', {
-        where: '1=1', outFields: C.fields.projectAreas.join(','), outSR: 4326, f: 'geojson',
+        where: '1=1', outFields: paFields.join(','), outSR: 4326, f: 'geojson',
       }),
-      queryAll(S.structures, { outFields: C.fields.structures.join(','), returnGeometry: true }),
-      queryAll(S.visits, { outFields: C.fields.visits.join(','), returnGeometry: false }),
+      queryAll(S.structures, { outFields: stFields.join(','), returnGeometry: true }),
+      queryAll(S.visits, { outFields: viFields.join(','), returnGeometry: false }),
     ]);
 
     // --- Project areas
@@ -159,5 +177,5 @@
     return { areas, areaImages, structures, photos, visits, unassigned, loadedAt: new Date() };
   }
 
-  PX.data = { load, getJSON, queryAll, queryAttachments };
+  PX.data = { load, getJSON, queryAll, queryAttachments, fieldsFor };
 })();

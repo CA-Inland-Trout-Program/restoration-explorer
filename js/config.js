@@ -35,7 +35,9 @@ window.PX = window.PX || {};
         'objectid', 'parentglobalid', 'Project_Name', 'Area_Name', 'Visit_Date',
         'Visit_Comments', 'Key_Structure_Year_Visit',
       ],
-      projectAreas: ['OBJECTID', 'Project_Name', 'Area_Name', 'Date_of_Construction', 'Area_Length_Miles'],
+      // Date_of_Construction was removed from Project Areas in the 2026 QAQC; first-build date
+      // now comes from the earliest Date_Built of the area's as-built structures.
+      projectAreas: ['OBJECTID', 'Project_Name', 'Area_Name', 'Area_Length_Miles'],
     },
 
     // Public-display filters. Records matching these never reach the page.
