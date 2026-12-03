@@ -29,7 +29,7 @@ See `PLAN.md` for goals, the platform decision and the roadmap. Keep `PLAN.md` c
 
 ## Layout
 ```
-index.html        page shell (header with TU logo + back button, filter bar, map/photos/stats/plan views, lightbox, about)
+index.html        page shell (header with TU logo + back button, filter bar, map/photos/stats views, lightbox, about)
 img/              TU_logo_white.svg (header logo), TU_lockup_every_river.png (About page; from Nick's square-stacked-right-blue logo)
 css/styles.css    all styles (TU navy/river palette; responsive at 1000px and 800px)
 js/config.js      services, fields, filters, basemaps, symbology, limits
@@ -39,7 +39,7 @@ js/map.js         Leaflet map: clustered project-area markers (zoomed out), soft
                   points (zoomed in; thresholds in config.mapZoom), area hover cards, legend, popups
 js/photos.js      photo grid, lightbox, downloads (single + zip), drag-to-desktop
 js/stats.js       Chart.js dashboard + area × season table
-js/design.js      Field Fit Structure Specs: spec vs as-built matching, Build plan view, CSV/GPX crew downloads
+js/design.js      Field Fit Structure Specs: load + status, "Needs construction" section of Build stats, CSV/GPX crew downloads
 js/context.js     project-area context table (watershed + native fish): sidebar card line and area detail panel
 data/             static reference tables + README (how each was made, how to regenerate)
 tools/            scripts that build the data/ tables
@@ -60,8 +60,12 @@ Script order in `index.html` matters: config → util → data → map → photo
 - Display images through `PX.util.sized(url, w)` (AGOL resizes attachments with `?w=`); downloads,
   drag-to-desktop and "Open full size" use the original attachment URL.
 - Project area cover images = the first image attached to each Project Areas feature (change it in AGOL).
-- Design specs: `config.design.url` must be a public, non-editable VIEW. A spec counts as built when an
-  as-built in the same area lies within `matchMeters` (or from a status field, if configured).
+- Design specs: `config.design.url` must be a public, non-editable VIEW (`CAIT_Field_Fit_Structure_Specs_view`).
+  Status comes from `Spec_Completed`: only "Needs Construction" and "Completed" are shown (other values never
+  reach the page). No spatial matching with as-builts: crews mark a spec Completed and map a new as-built.
+  The map shows "Specs: needs construction" by default; "Specs: completed" is off until turned on in the layer
+  control. Specs follow the project/area filters only (their structure types differ from as-built types).
+  Rings and charts are coloured by `Spec_Type` (`design.specTypeColors`).
 - Interface names: HUC8 = "Watershed", HUC12 = "Subwatershed". Sidebar cards show the dominant
   subwatershed + native salmonids; the area detail shows the full watershed and fish context.
 - Never open/re-save the data CSVs in Excel (it turns 12-digit HUC codes into 1.6E+11).
@@ -80,7 +84,8 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 4. Download original saves a renamed JPG; dragging a photo to the desktop saves it (Chrome/Edge).
 5. Photos tab: filters apply; zip enables at ≤ `zipMaxPhotos`.
 6. Build stats: KPIs and four panels render; clicking an area in the table selects it.
-6b. Build plan (when `design.url` is set): KPIs, per-area progress, list, CSV and GPX download; spec rings on the map.
+6b. Build stats → Needs construction (when `design.url` is set): KPIs, both charts, area × spec type table, list,
+    CSV and GPX download; spec rings on the map, completed specs off until toggled in the layer control.
 6c. Basemap tiles actually load (tile services do get retired).
 6d. Area cards show subwatershed + salmonids; clicking an area shows "Watershed & native fish".
 7. Mobile width (< 800px): ☰ opens the sidebar, the lightbox stacks vertically.

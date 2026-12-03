@@ -16,12 +16,11 @@
       (!state.type || s.type === state.type));
   }
 
-  // Design specs follow project / area / type (not year: a design has no build year)
+  // Design specs follow project / area only (spec structure types and build years differ from as-builts)
   function filterSpecs() {
     return (D.specs || []).filter(sp =>
       (!state.project || sp.project === state.project) &&
-      (!state.area || sp.area === state.area) &&
-      (!state.type || sp.type === state.type));
+      (!state.area || sp.area === state.area));
   }
 
   function filterPhotos(structs) {
@@ -44,6 +43,11 @@
     return bits.join(' · ');
   }
 
+  function placeLabel() {
+    if (state.area) return state.area + (state.project ? ' (' + state.project + ')' : '');
+    return state.project || 'All projects';
+  }
+
   // ---------- Filter controls ----------
   function opt(v, label, sel) { return '<option value="' + U.esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + U.esc(label) + '</option>'; }
 
@@ -58,7 +62,7 @@
     const years = [...new Set(D.structures.map(s => s.year).filter(Boolean))].sort().reverse();
     $('f-year').innerHTML = opt('', 'All years', state.year) + years.map(y => opt(y, y, state.year)).join('');
 
-    const types = [...U.countBy(all, s => s.type)].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const types = [...U.countBy(D.structures, s => s.type)].sort((a, b) => b[1] - a[1]).map(x => x[0]);
     $('f-type').innerHTML = opt('', 'All structure types', state.type) + types.map(t => opt(t, t, state.type)).join('');
     ['project', 'area', 'year', 'type'].forEach(k => $('f-' + k).classList.toggle('on', !!state[k]));
     $('f-reset').hidden = !(state.project || state.area || state.year || state.type);
@@ -83,7 +87,7 @@
     const img = D.areaImages && D.areaImages.get(r.area);
     const photos = r.structs.reduce((n, s) => n + s.photos.length, 0);
     const yrs = U.yearRange(new Set(r.structs.map(s => s.year)));
-    const built = r.specs.filter(sp => sp.built).length;
+    const todo = r.specs.filter(sp => sp.status === 'todo').length;
     // Structure stats only when restoration structures are mapped here; many areas are monitoring-only
     const sub = r.structs.length
       ? r.structs.length + ' structures' + (yrs ? ' · ' + yrs : '') + (photos ? ' · ' + photos + ' photos' : '')
@@ -93,7 +97,7 @@
       '<span class="ac-img">' + (img ? '<img loading="lazy" decoding="async" alt="" src="' + U.sized(img, 480) + '" srcset="' + U.sized(img, 480) + ' 1x, ' + U.sized(img, 900) + ' 2x">' : '') +
       '<span class="ac-name">' + U.esc(r.area) + '</span></span>' +
       '<span class="ac-body">' + (sub ? '<span class="area-sub">' + sub + '</span>' : '') + PX.context.cardHtml(r.area) +
-      (r.specs.length ? '<span class="ac-prog">' + PX.design.bar(built, r.specs.length) + '<small>' + built + ' / ' + r.specs.length + ' built</small></span>' : '') +
+      (todo ? '<span class="ac-todo">' + todo + ' spec' + (todo === 1 ? '' : 's') + ' need construction</span>' : '') +
       '</span></button>';
   }
 
@@ -106,8 +110,7 @@
     const groups = new Map();
     idx.forEach(r => {
       if (state.project && r.project !== state.project) return;
-      const hasWork = r.structs.length || r.specs.length;
-      if (!hasWork && (state.year || state.type)) return;
+      if ((state.year || state.type) && !r.structs.length) return;
       const k = r.project || 'Other';
       if (q && !r.area.toLowerCase().includes(q) && !k.toLowerCase().includes(q)) return;
       if (!groups.has(k)) groups.set(k, []);
@@ -134,7 +137,7 @@
     const img = state.area && D.areaImages && D.areaImages.get(state.area);
     const types = [...U.countBy(structs, s => s.type)].sort((a, b) => b[1] - a[1]);
     const max = types.length ? types[0][1] : 1;
-    const ds = PX.design.enabled() && specs.length ? PX.design.summarize(specs, structs) : null;
+    const ds = PX.design.enabled() && specs.length ? PX.design.summarize(specs) : null;
     box.classList.toggle('has-hero', !!img);
     box.innerHTML =
       (img ? '<div class="sum-hero"><img src="' + U.sized(img, 900) + '" alt=""></div>' : '') +
@@ -144,15 +147,15 @@
       '<div><b>' + (U.yearRange(new Set(structs.map(s => s.year))) || '–') + '</b><span>built</span></div>' +
       '<div><b>' + photos.length + '</b><span>photos</span></div></div>' +
       (first ? '<p class="muted small">First structures built: ' + U.fmtDate(first) + '</p>' : '') +
-      (ds ? '<div class="sum-design"><div class="sd-head"><b>Design progress</b><span>' + ds.built + ' of ' + ds.specified + ' built · ' + ds.remaining + ' to go</span></div>' +
-        PX.design.bar(ds.built, ds.specified) + '</div>' : '') +
+      (ds && ds.todo ? '<div class="sum-design"><div class="sd-head"><b>Needs construction</b><span>' + ds.todo + ' spec' + (ds.todo === 1 ? '' : 's') +
+        ' · ' + ds.structures + ' structure' + (ds.structures === 1 ? '' : 's') + (ds.posts ? ' · ~' + ds.posts + ' posts' : '') + '</span></div>' +
+        '<p class="muted small">' + ds.done + ' spec' + (ds.done === 1 ? '' : 's') + ' completed to date</p></div>' : '') +
       (state.area ? PX.context.detailHtml(state.area) : '') +
       (types.length ? '<div class="type-bars">' + types.slice(0, 6).map(([t, n]) =>
         '<div class="tb"><span>' + U.esc(t) + '</span><div><i style="width:' + Math.max(4, 100 * n / max) + '%;background:' + PX.map.colorFor(t) + '"></i></div><b>' + n + '</b></div>').join('') + '</div>' : '') +
       (photos.length ? '<div class="strip">' + photos.slice(0, 8).map((p, i) => '<img loading="lazy" src="' + U.sized(p.url, 240) + '" data-i="' + i + '" alt="">').join('') + '</div>' : '') +
       '<div class="sum-actions">' + (photos.length ? '<button class="btn btn-primary btn-sm" data-goto="photos">All photos</button>' : '') +
-      (structs.length ? '<button class="btn btn-sm" data-goto="stats">Build stats</button>' : '') +
-      (ds ? '<button class="btn btn-sm" data-goto="plan">Build plan</button>' : '') + '</div>';
+      (structs.length || (ds && ds.todo) ? '<button class="btn btn-sm" data-goto="stats">Build stats</button>' : '') + '</div>';
     $('sum-clear').onclick = () => setState({ project: '', area: '' }, { fit: 'home' });
     box.querySelectorAll('.strip img').forEach((im, i) => {
       PX.photos.attachDrag(im, photos[i]);
@@ -183,8 +186,10 @@
     renderSidebar();
 
     if (state.view === 'photos') PX.photos.renderGrid(filterPhotos(structs), selectionLabel());
-    if (state.view === 'stats') PX.stats.render(filterStructures(true), structs, filterPhotos(structs), selectionLabel());
-    if (state.view === 'plan' && D.specs) PX.design.render(specs, filterStructures(true), selectionLabel());
+    if (state.view === 'stats') {
+      PX.stats.render(filterStructures(true), structs, filterPhotos(structs), selectionLabel());
+      if (D.specs) PX.design.renderStats(specs, placeLabel()); else PX.design.hide();
+    }
 
     // Zoom to selection when it changes
     const key = state.project + '|' + state.area;
@@ -208,7 +213,7 @@
     if ('project' in patch && !('area' in patch) && patch.project !== state.project) patch.area = '';
     Object.assign(state, patch);
     // keep project consistent with area
-    if (state.view === 'plan' && !D.specs) state.view = 'map';
+    if (state.view === 'plan') state.view = 'stats';   // old Build plan links
     if (state.area && !state.project) {
       const s = D.structures.find(x => x.area === state.area) || (D.specs || []).find(x => x.area === state.area);
       const f = D.areas.find(x => x.properties.Area_Name === state.area);
@@ -234,6 +239,7 @@
   function readHash(reset) {
     const p = new URLSearchParams(location.hash.slice(1));
     HASH_KEYS.forEach(k => { if (p.get(k)) state[k] = p.get(k); else if (reset) state[k] = k === 'view' ? 'map' : ''; });
+    if (state.view === 'plan') state.view = 'stats';   // the Build plan tab became a Build stats section
   }
 
   // ---------- Wiring ----------
@@ -269,7 +275,7 @@
     $('sidebar-toggle').onclick = () => document.body.classList.toggle('sidebar-open');
     $('about-btn').onclick = () => { $('about').hidden = false; };
     $('about-close').onclick = () => { $('about').hidden = true; };
-    window.addEventListener('resize', () => { PX.stats.resize(); });
+    window.addEventListener('resize', () => { PX.stats.resize(); PX.design.resize(); });
   }
 
   // Summary used by the map hover cards (all structures, ignoring filters)
@@ -322,17 +328,16 @@
     if (PX.design.enabled()) {
       try {
         $('loading-msg').textContent = 'Loading design specs…';
-        D.specs = await PX.design.load(D.structures);
+        D.specs = await PX.design.load();
         PX.map.enableSpecs(true);
         document.body.classList.add('has-design');
-        $('tab-plan').hidden = false;
         PX.design.init({
           onArea: area => setState({ area, project: '' }),
           onZoom: oid => { setState({ view: 'map' }); PX.map.focusSpec(oid); },
         });
       } catch (e) { console.warn('[PX] design specs unavailable', e); D.specs = null; }
     }
-    if (state.view === 'plan' && !D.specs) state.view = 'map';
+    if (state.view === 'plan') state.view = 'stats';   // old Build plan links
     PX.map.setAreas(D.areas);
     $('data-stamp').textContent = 'Live from ArcGIS Online · loaded ' + D.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('loading').hidden = true;

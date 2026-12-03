@@ -1,168 +1,194 @@
-/* Design layer: Field Fit Structure Specs (what is planned) compared with As-Built Structures
- * (what is on the ground). Builds the "Build plan" view, the spec markers on the map, and the
- * downloads crews take to the field (CSV, GPX).
+/* Design layer: Field Fit Structure Specs (planned work: new structures, rebuilds, maintenance).
  *
- * Status of each spec:
- *   - with config.design.fields.status set: read from that field (builtValues)
- *   - otherwise: matched to the nearest as-built structure in the same project area within
- *     config.design.matchMeters (each as-built can satisfy one spec only).
- * As-built structures not matched to any spec are reported as "added in the field".
+ * Status comes straight from the spec layer (config.design.fields.status): crews set a spec to
+ * "Completed" and map a new as-built record, so specs are never matched to as-builts here.
+ * Only "Needs Construction" and "Completed" specs are shown; other values never reach the page.
+ *
+ * Builds the "Needs construction" section of the Build stats view, and the crew downloads (CSV, GPX).
+ * The map markers live in map.js (setSpecs).
  */
 (function () {
   const C = PX.config;
   const U = PX.util;
   const DC = C.design || {};
   const F = DC.fields || {};
+  const COLORS = DC.specTypeColors || {};
+  const TYPE_ORDER = Object.keys(COLORS).filter(k => k !== 'default');
+  const charts = {};
 
   const enabled = () => !!DC.url;
   const clean = v => (typeof v === 'string' ? v.trim() : v) || null;
+  const norm = v => String(v == null ? '' : v).trim().toLowerCase();
+  const colorFor = t => COLORS[t] || COLORS.default || '#9aa5b1';
+  const num = v => (v == null || v === '' || isNaN(+v) ? null : +v);
 
-  // ---------- Load + match ----------
-  async function load(structures) {
+  // ---------- Load ----------
+  async function load() {
     if (!enabled()) return null;
     const outFields = await PX.data.fieldsFor(DC.url, Object.values(F));
     const feats = await PX.data.queryAll(DC.url, {
-      outFields: outFields.join(','), returnGeometry: true, orderByFields: F.oid,
+      outFields: outFields.join(','), returnGeometry: true, orderByFields: outFields[0] || 'OBJECTID',
     });
+    const TODO = norm(DC.todoValue), DONE = norm(DC.doneValue);
 
     const specs = [];
     for (const f of feats) {
-      const a = f.attributes;
       if (!f.geometry) continue;
+      // Case-insensitive field access (AGOL field-name case can change during QAQC)
+      const lc = {};
+      Object.keys(f.attributes).forEach(k => { lc[k.toLowerCase()] = f.attributes[k]; });
+      const g = k => (F[k] ? lc[F[k].toLowerCase()] : null);
+
+      const st = norm(g('status'));
+      const status = st === TODO ? 'todo' : st === DONE ? 'done' : null;
+      if (!status) continue;
+      const n = num(g('count'));
       const sp = {
-        oid: a[F.oid],
-        project: clean(F.project && a[F.project]),
-        area: clean(F.area && a[F.area]),
-        reach: clean(F.reach && a[F.reach]),
-        type: clean(F.type && a[F.type]) || 'Unspecified',
-        L: F.length ? a[F.length] : null, W: F.width ? a[F.width] : null, H: F.height ? a[F.height] : null,
-        notes: clean(F.notes && a[F.notes]),
-        priority: clean(F.priority && a[F.priority]),
-        rawStatus: clean(F.status && a[F.status]),
+        oid: g('oid'),
+        project: clean(g('project')),
+        area: clean(g('area')),
+        reach: clean(g('reach')),
+        specType: clean(g('specType')) || 'Other',
+        structureType: clean(g('structureType')),
+        n: n && n > 0 ? Math.round(n) : 1,
+        posts: num(g('posts')),
+        notes: clean(g('notes')),
+        completionNotes: clean(g('completionNotes')),
+        dateSpecified: g('dateSpecified') || null,
+        dateCompleted: g('dateCompleted') || null,
+        status,
         lat: f.geometry.y, lng: f.geometry.x,
-        built: false, match: null, dist: null,
       };
       if (C.excludeProjects.includes(sp.project)) continue;
       if (!sp.area) sp.area = 'Unassigned';
       specs.push(sp);
     }
-    match(specs, structures);
     return specs;
   }
 
-  // Equirectangular distance in metres (accurate to well under 1% at meadow scale)
-  function meters(a, b) {
-    const k = Math.PI / 180, R = 6371000;
-    const x = (b.lng - a.lng) * k * Math.cos((a.lat + b.lat) * k / 2);
-    const y = (b.lat - a.lat) * k;
-    return Math.sqrt(x * x + y * y) * R;
-  }
-
-  function match(specs, structures) {
-    structures.forEach(s => { s.spec = null; });
-    // Greedy nearest-pair matching within each project area
-    const byArea = new Map();
-    structures.forEach(s => { if (!byArea.has(s.area)) byArea.set(s.area, []); byArea.get(s.area).push(s); });
-    const pairs = [];
-    specs.forEach(sp => {
-      (byArea.get(sp.area) || []).forEach(s => {
-        if (DC.matchSameType && s.type !== sp.type) return;
-        const d = meters(sp, s);
-        if (d <= (DC.matchMeters || 15)) pairs.push([d, sp, s]);
-      });
-    });
-    pairs.sort((a, b) => a[0] - b[0]);
-    pairs.forEach(([d, sp, s]) => {
-      if (sp.match || s.spec) return;
-      sp.match = s; sp.dist = d; s.spec = sp;
-    });
-    specs.forEach(sp => {
-      sp.built = F.status
-        ? (DC.builtValues || []).some(v => String(v).toLowerCase() === String(sp.rawStatus || '').toLowerCase())
-        : !!sp.match;
-    });
-  }
-
   // ---------- Summaries ----------
-  function summarize(specs, structures) {
-    const done = specs.filter(s => s.built).length;
-    const offPlan = structures.filter(s => !s.spec);
+  const sumOf = (list, k) => list.reduce((t, s) => t + (s[k] || 0), 0);
+
+  function summarize(specs) {
+    const todo = specs.filter(s => s.status === 'todo');
+    const done = specs.filter(s => s.status === 'done');
     return {
-      specified: specs.length, built: done, remaining: specs.length - done,
-      pct: specs.length ? Math.round(100 * done / specs.length) : 0,
-      offPlan: offPlan.length,
+      todo: todo.length, done: done.length,
+      structures: sumOf(todo, 'n'), posts: sumOf(todo, 'posts'),
+      areas: new Set(todo.map(s => s.area)).size,
+      projects: new Set(todo.map(s => s.project).filter(Boolean)).size,
     };
   }
 
-  // Progress per area, used by the sidebar cards and the Build plan view
-  function byArea(specs) {
-    const m = new Map();
-    specs.forEach(sp => {
-      if (!m.has(sp.area)) m.set(sp.area, { area: sp.area, project: sp.project, specified: 0, built: 0 });
-      const r = m.get(sp.area); r.specified++; if (sp.built) r.built++;
-    });
-    m.forEach(r => { r.remaining = r.specified - r.built; r.pct = Math.round(100 * r.built / r.specified); });
-    return m;
+  // Spec types present in a list, in config order, then any others by size
+  function typesIn(list) {
+    const counts = U.countBy(list, s => s.specType);
+    const known = TYPE_ORDER.filter(t => counts.has(t));
+    const extra = [...counts.keys()].filter(t => !TYPE_ORDER.includes(t)).sort((a, b) => counts.get(b) - counts.get(a));
+    return known.concat(extra);
   }
 
-  const bar = (built, total) =>
-    '<div class="prog" title="' + built + ' of ' + total + ' built"><i style="width:' + (total ? 100 * built / total : 0) + '%"></i></div>';
+  // ---------- Build stats: "Needs construction" section ----------
+  function draw(id, cfg) {
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart(document.getElementById(id), cfg);
+  }
+  const baseOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } } },
+  };
 
-  // ---------- Build plan view ----------
-  function render(specs, structures, selection) {
-    const sum = summarize(specs, structures);
+  function renderStats(specs, selection) {
+    const box = document.getElementById('needs');
+    if (!box) return;
+    box.hidden = false;
+    const todo = specs.filter(s => s.status === 'todo');
+    const sum = summarize(specs);
     document.getElementById('plan-scope').textContent = selection;
 
     const kpi = (n, label, sub, cls) => '<div class="kpi' + (cls ? ' ' + cls : '') + '"><b>' + n + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     document.getElementById('plan-kpis').innerHTML =
-      kpi(sum.specified.toLocaleString(), 'structures specified', 'in the field-fit design') +
-      kpi(sum.built.toLocaleString(), 'built', sum.pct + '% of the design', 'k-built') +
-      kpi(sum.remaining.toLocaleString(), 'left to build', '', 'k-todo') +
-      kpi(sum.offPlan.toLocaleString(), 'added in the field', 'as-built with no matching spec');
+      kpi(sum.todo.toLocaleString(), 'specs need construction', sum.structures.toLocaleString() + ' structure' + (sum.structures === 1 ? '' : 's') + ' of work', 'k-todo') +
+      kpi(sum.areas, 'project areas with work to do', sum.projects ? sum.projects + ' project' + (sum.projects === 1 ? '' : 's') : '') +
+      (sum.posts ? kpi(sum.posts.toLocaleString(), 'posts estimated', 'for the remaining work') : '') +
+      kpi(sum.done.toLocaleString(), 'specs completed', 'built and mapped as as-builts', 'k-built');
 
-    // Overall progress bar
-    document.getElementById('plan-progress').innerHTML = specs.length
-      ? '<div class="big-prog"><i style="width:' + sum.pct + '%"></i><span>' + sum.pct + '% built</span></div>'
-      : '<p class="muted">No design specs for this selection yet.</p>';
-
-    // Per project area
-    const areas = [...byArea(specs).values()].sort((a, b) => b.remaining - a.remaining || a.area.localeCompare(b.area));
-    document.getElementById('plan-areas').innerHTML = areas.length ? areas.map(r =>
-      '<button class="plan-area" data-area="' + U.esc(r.area) + '">' +
-      '<span class="pa-name">' + U.esc(r.area) + '<small>' + U.esc(r.project || '') + '</small></span>' +
-      bar(r.built, r.specified) +
-      '<span class="pa-num"><b>' + r.built + '</b> / ' + r.specified + ' built' + (r.remaining ? ' · <em>' + r.remaining + ' to go</em>' : ' · <strong>complete</strong>') + '</span></button>'
-    ).join('') : '';
-
-    // By structure type
-    const types = new Map();
-    specs.forEach(sp => {
-      if (!types.has(sp.type)) types.set(sp.type, { s: 0, b: 0 });
-      const t = types.get(sp.type); t.s++; if (sp.built) t.b++;
-    });
-    const tRows = [...types].sort((a, b) => b[1].s - a[1].s);
-    document.getElementById('plan-types').innerHTML = tRows.length
-      ? '<thead><tr><th>Structure type</th><th>Specified</th><th>Built</th><th>To build</th><th></th></tr></thead><tbody>' +
-        tRows.map(([t, v]) => '<tr><td><i class="dot" style="background:' + PX.map.colorFor(t) + '"></i>' + U.esc(t) + '</td><td>' + v.s + '</td><td>' + v.b + '</td><td><b>' + (v.s - v.b) + '</b></td><td class="bar-cell">' + bar(v.b, v.s) + '</td></tr>').join('') + '</tbody>'
-      : '';
-
-    // Crew list: remaining structures
-    const todo = specs.filter(sp => !sp.built).sort((a, b) =>
-      (a.area || '').localeCompare(b.area || '') || String(a.priority || '').localeCompare(String(b.priority || '')) || b.lat - a.lat);
-    const dims = sp => [sp.L, sp.W, sp.H].some(v => v != null) ? [sp.L, sp.W, sp.H].map(v => v == null ? '–' : v).join(' × ') : '';
-    document.getElementById('plan-count').textContent = todo.length.toLocaleString() + ' structure' + (todo.length === 1 ? '' : 's') + ' left to build';
-    const SHOW = 300;
-    document.getElementById('plan-list').innerHTML = todo.length
-      ? '<thead><tr><th>#</th><th>Project area</th><th>Type</th>' + (F.priority ? '<th>Priority</th>' : '') + '<th>Size L×W×H</th><th>Location</th><th>Notes</th></tr></thead><tbody>' +
-        todo.slice(0, SHOW).map(sp => '<tr><td>' + sp.oid + '</td><td>' + U.esc(sp.area) + '</td><td><i class="dot ring" style="border-color:' + PX.map.colorFor(sp.type) + '"></i>' + U.esc(sp.type) + '</td>' +
-          (F.priority ? '<td>' + U.esc(sp.priority || '') + '</td>' : '') +
-          '<td>' + dims(sp) + '</td><td><a href="#" data-zoom="' + sp.oid + '">' + sp.lat.toFixed(5) + ', ' + sp.lng.toFixed(5) + '</a></td><td class="notes">' + U.esc(sp.notes || '') + '</td></tr>').join('') +
-        '</tbody>' + (todo.length > SHOW ? '<caption class="muted">Showing the first ' + SHOW + '. Pick a project area to see all, or download the full list.</caption>' : '')
-      : '<tbody><tr><td class="muted">Nothing left to build for this selection.</td></tr></tbody>';
-
+    const empty = !todo.length;
+    box.querySelector('.chart-grid').hidden = empty;
+    document.getElementById('plan-empty').hidden = !empty;
+    ['plan-csv', 'plan-gpx'].forEach(id => { document.getElementById(id).disabled = empty; });
     lastTodo = todo; lastName = selection;
-    ['plan-csv', 'plan-gpx'].forEach(id => { document.getElementById(id).disabled = !todo.length; });
+    if (empty || !window.Chart) return;
+
+    const types = typesIn(todo);
+
+    // 1) What the remaining work is made of: specs by Spec_Type (structures in the tooltip)
+    draw('chart-spec-type', {
+      type: 'bar',
+      data: {
+        labels: types,
+        datasets: [{ label: 'Specs', backgroundColor: types.map(colorFor), data: types.map(t => todo.filter(s => s.specType === t).length) }],
+      },
+      options: Object.assign({}, baseOpts, {
+        indexAxis: 'y',
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { afterLabel: c => sumOf(todo.filter(s => s.specType === types[c.dataIndex]), 'n') + ' structures' } },
+        },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Specs needing construction' } }, y: { grid: { display: false } } },
+      }),
+    });
+
+    // 2) Each project area, stacked by Spec_Type
+    const areaNames = [...U.countBy(todo, s => s.area)].sort((a, b) => b[1] - a[1]).map(a => a[0]);
+    document.getElementById('chart-spec-areas-wrap').style.height = Math.max(220, 26 * areaNames.length + 80) + 'px';
+    draw('chart-spec-areas', {
+      type: 'bar',
+      data: {
+        labels: areaNames,
+        datasets: types.map(t => ({ label: t, backgroundColor: colorFor(t), data: areaNames.map(a => todo.filter(s => s.area === a && s.specType === t).length) })),
+      },
+      options: Object.assign({}, baseOpts, {
+        indexAxis: 'y',
+        plugins: Object.assign({}, baseOpts.plugins, { tooltip: { mode: 'index', intersect: false } }),
+        scales: { x: { stacked: true, ticks: { precision: 0 }, title: { display: true, text: 'Specs needing construction' } }, y: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } },
+      }),
+    });
+
+    // 3) Area × Spec_Type table
+    const projOf = new Map(todo.map(s => [s.area, s.project]));
+    const cell = n => '<td' + (n ? '' : ' class="zero"') + '>' + (n || '·') + '</td>';
+    const head = '<tr><th>Project area</th><th>Project</th>' + types.map(t => '<th><i class="dot" style="background:' + colorFor(t) + '"></i>' + U.esc(t) + '</th>').join('') +
+      '<th>Specs</th><th>Structures</th>' + (sum.posts ? '<th>Est. posts</th>' : '') + '</tr>';
+    const rows = areaNames.map(a => {
+      const l = todo.filter(s => s.area === a);
+      return '<tr><td><a href="#" data-area="' + U.esc(a) + '">' + U.esc(a) + '</a></td><td>' + U.esc(projOf.get(a) || '') + '</td>' +
+        types.map(t => cell(l.filter(s => s.specType === t).length)).join('') +
+        '<td><b>' + l.length + '</b></td><td>' + sumOf(l, 'n') + '</td>' + (sum.posts ? '<td>' + (sumOf(l, 'posts') || '·') + '</td>' : '') + '</tr>';
+    }).join('');
+    const foot = '<tr class="total"><td>Total</td><td></td>' + types.map(t => '<td>' + todo.filter(s => s.specType === t).length + '</td>').join('') +
+      '<td>' + todo.length + '</td><td>' + sum.structures + '</td>' + (sum.posts ? '<td>' + sum.posts + '</td>' : '') + '</tr>';
+    document.getElementById('spec-table').innerHTML = '<thead>' + head + '</thead><tbody>' + rows + foot + '</tbody>';
+
+    // 4) Crew list
+    const list = todo.slice().sort((a, b) =>
+      (a.area || '').localeCompare(b.area || '') || TYPE_ORDER.indexOf(a.specType) - TYPE_ORDER.indexOf(b.specType) || b.lat - a.lat);
+    document.getElementById('plan-count').textContent = list.length.toLocaleString() + ' spec' + (list.length === 1 ? '' : 's') + ' needing construction';
+    const SHOW = 300;
+    document.getElementById('plan-list').innerHTML =
+      '<thead><tr><th>#</th><th>Project area</th><th>Specification</th><th>Structure type</th><th>Structures</th>' + (sum.posts ? '<th>Est. posts</th>' : '') +
+      '<th>Specified</th><th>Location</th><th>Description</th></tr></thead><tbody>' +
+      list.slice(0, SHOW).map(sp => '<tr><td>' + sp.oid + '</td><td>' + U.esc(sp.area) + '</td>' +
+        '<td><i class="dot ring" style="border-color:' + colorFor(sp.specType) + '"></i>' + U.esc(sp.specType) + '</td>' +
+        '<td>' + U.esc(sp.structureType || '') + '</td><td>' + sp.n + '</td>' + (sum.posts ? '<td>' + (sp.posts == null ? '' : sp.posts) + '</td>' : '') +
+        '<td>' + (sp.dateSpecified ? U.fmtDate(sp.dateSpecified) : '') + '</td>' +
+        '<td><a href="#" data-zoom="' + sp.oid + '">' + sp.lat.toFixed(5) + ', ' + sp.lng.toFixed(5) + '</a></td>' +
+        '<td class="notes">' + U.esc(sp.notes || '') + '</td></tr>').join('') +
+      '</tbody>' + (list.length > SHOW ? '<caption class="muted">Showing the first ' + SHOW + '. Pick a project area to see all, or download the full list.</caption>' : '');
   }
+
+  function hide() { const box = document.getElementById('needs'); if (box) box.hidden = true; }
+  function resize() { Object.values(charts).forEach(c => c.resize()); }
 
   // ---------- Crew downloads ----------
   let lastTodo = [], lastName = '';
@@ -174,40 +200,39 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const fileBase = () => U.ymd(Date.now()) + '_' + U.slug(lastName || 'All') + '_structures_to_build';
+  const fileBase = () => U.ymd(Date.now()) + '_' + U.slug(lastName || 'All') + '_specs_needing_construction';
 
   function downloadCSV() {
     const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const head = ['Spec_ID', 'Project_Name', 'Area_Name', 'Reach_Name', 'Structure_Type', 'Priority', 'Length', 'Width', 'Height', 'Latitude', 'Longitude', 'Notes'];
-    const rows = lastTodo.map(sp => [sp.oid, sp.project, sp.area, sp.reach, sp.type, sp.priority, sp.L, sp.W, sp.H, sp.lat.toFixed(6), sp.lng.toFixed(6), sp.notes].map(q).join(','));
+    const head = ['Spec_ID', 'Project_Name', 'Area_Name', 'Reach_Name', 'Spec_Type', 'Structure_Types', 'Number_Structures', 'Estimated_Posts', 'Date_Specified', 'Latitude', 'Longitude', 'Spec_Description'];
+    const rows = lastTodo.map(sp => [sp.oid, sp.project, sp.area, sp.reach, sp.specType, sp.structureType, sp.n, sp.posts,
+      sp.dateSpecified ? U.ymd(sp.dateSpecified) : '', sp.lat.toFixed(6), sp.lng.toFixed(6), sp.notes].map(q).join(','));
     save([head.join(',')].concat(rows).join('\r\n'), fileBase() + '.csv', 'text/csv');
   }
 
   // GPX waypoints open in Avenza, Gaia, CalTopo, Garmin and most handheld GPS units
   function downloadGPX() {
     const x = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const wpts = lastTodo.map(sp => {
-      const dims = [sp.L, sp.W, sp.H].some(v => v != null) ? ' (' + [sp.L, sp.W, sp.H].map(v => v == null ? '–' : v).join('x') + ')' : '';
-      return '  <wpt lat="' + sp.lat.toFixed(7) + '" lon="' + sp.lng.toFixed(7) + '">\n' +
-        '    <name>' + x(sp.type + ' ' + sp.oid) + '</name>\n' +
-        '    <desc>' + x(sp.area + dims + (sp.notes ? ' — ' + sp.notes : '')) + '</desc>\n' +
-        '    <type>' + x(sp.type) + '</type>\n  </wpt>';
-    }).join('\n');
+    const wpts = lastTodo.map(sp =>
+      '  <wpt lat="' + sp.lat.toFixed(7) + '" lon="' + sp.lng.toFixed(7) + '">\n' +
+      '    <name>' + x(sp.specType + ' ' + sp.oid) + '</name>\n' +
+      '    <desc>' + x(sp.area + (sp.structureType ? ' · ' + sp.structureType : '') + ' · ' + sp.n + ' structure' + (sp.n === 1 ? '' : 's') + (sp.notes ? ' — ' + sp.notes : '')) + '</desc>\n' +
+      '    <type>' + x(sp.specType) + '</type>\n  </wpt>').join('\n');
     const gpx = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="CA Inland Trout Project Explorer" xmlns="http://www.topografix.com/GPX/1/1">\n' +
-      '  <metadata><name>' + x('Structures to build: ' + lastName) + '</name></metadata>\n' + wpts + '\n</gpx>\n';
+      '  <metadata><name>' + x('Specs needing construction: ' + lastName) + '</name></metadata>\n' + wpts + '\n</gpx>\n';
     save(gpx, fileBase() + '.gpx', 'application/gpx+xml');
   }
 
   function init(handlers) {
     document.getElementById('plan-csv').onclick = downloadCSV;
     document.getElementById('plan-gpx').onclick = downloadGPX;
-    document.getElementById('plan-areas').addEventListener('click', e => {
-      const b = e.target.closest('[data-area]'); if (b) handlers.onArea(b.dataset.area);
+    document.getElementById('spec-table').addEventListener('click', e => {
+      const a = e.target.closest('a[data-area]'); if (a) { e.preventDefault(); handlers.onArea(a.dataset.area); }
     });
     document.getElementById('plan-list').addEventListener('click', e => {
       const a = e.target.closest('[data-zoom]'); if (a) { e.preventDefault(); handlers.onZoom(+a.dataset.zoom); }
     });
   }
 
-  PX.design = { enabled, load, match, summarize, byArea, render, init, bar };
+  PX.design = { enabled, load, summarize, renderStats, hide, resize, init, colorFor, typesIn };
 })();

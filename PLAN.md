@@ -42,6 +42,7 @@ inside the same app structure (3D, Esri vector basemaps, smart mapping) without 
 | Project areas | `CA_Inland_Trout_Project_Areas_view_layer/FeatureServer/0` | 75 |
 | As-built structures + photos | `CAIT_As_Built_Structures_2_view/FeatureServer/0` | 2,095 / 1,565 photos |
 | Key structure visits + photos | `CAIT_As_Built_Structures_2_view/FeatureServer/1` | 391 / 412 photos |
+| Field Fit Structure Specs (added 20261203) | `CAIT_Field_Fit_Structure_Specs_view/FeatureServer/0` | 550 needing construction / 779 completed |
 
 ## Before going public: data and settings checks
 Found while building the prototype (20261109). The site hides the first three with config filters,
@@ -54,7 +55,9 @@ but the source data should be fixed during the QAQC pass:
 5. **Tribal lands:** confirm the Tule River Tribe is comfortable with Tule Meadows areas being public.
 6. **Short caching on public views:** AGOL can cache anonymous query responses briefly. Check the
    "Cache control" setting on each public view item if edits need to appear within seconds.
-7. **Allowed origins:** if the org restricts CORS "allowed origins", add the site's domain.
+7. **Spec view exposes Creator / Editor** (staff usernames). The site doesn't request them; hide them in the
+   view's field settings. One "Needs Construction" spec has no Area_Name (shows as "Unassigned").
+8. **Allowed origins:** if the org restricts CORS "allowed origins", add the site's domain.
 
 ## Roadmap
 **Phase 1, prototype (done 20261109).** Project areas, as-built structures, key structure visits; map,

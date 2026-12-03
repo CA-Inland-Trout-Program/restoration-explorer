@@ -237,7 +237,12 @@ main { flex: 1; min-height: 0; position: relative; }
 .kpi.k-built { border-top-color: var(--meadow); }
 .kpi.k-todo { border-top-color: #e09f3e; }
 
-/* Build plan view */
+/* Needs construction section (Build stats view) */
+.needs { margin-top: 28px; padding-top: 20px; border-top: 2px solid var(--line); }
+.ac-todo { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #8a5300; }
+.px-legend .lg-spec.lg-sub { font-weight: 700; font-size: 12px; margin-top: 6px; }
+.px-legend .lg-spec i.ring { background: #fff; }
+/* Build plan list + downloads */
 .plan-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .plan-dl { display: flex; gap: 8px; flex-wrap: wrap; }
 .plan-areas { display: grid; gap: 6px; max-height: 420px; overflow-y: auto; }
@@ -277,6 +282,7 @@ main { flex: 1; min-height: 0; position: relative; }
 .px-legend.collapsed .legend-toggle::after { content: ' ▾'; }
 .px-legend .lg-spec { display: none !important; }
 body.has-design .px-legend .lg-spec { display: flex !important; }
+.px-legend .lg-spec i.ring.filled { background: #9aa5b1; border-color: #9aa5b1; }
 @media (max-width: 800px) { #sidebar { z-index: 1200; } }
 
 /* ---- Header: back button ---- */

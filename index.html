@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
   <!-- Bump ?v= on every release so browsers fetch fresh CSS/JS (GitHub Pages caches up to 10 min) -->
-  <link rel="stylesheet" href="css/styles.css?v=20261203b">
+  <link rel="stylesheet" href="css/styles.css?v=20261203c">
 </head>
 <body data-view="map">
 
@@ -29,7 +29,6 @@
     <button data-view="map" class="active">Map</button>
     <button data-view="photos">Photos</button>
     <button data-view="stats">Build stats</button>
-    <button data-view="plan" id="tab-plan" hidden>Build plan</button>
   </nav>
   <button id="about-btn" class="btn btn-ghost">About</button>
 </header>
@@ -91,32 +90,34 @@
       <div class="card wide"><h3>Each project area, by build season</h3><div id="chart-areas-wrap" class="chart-box"><canvas id="chart-areas"></canvas></div></div>
       <div class="card wide"><h3>Structures by project area and season</h3><div class="table-wrap"><table id="stats-table" class="stats-table"></table></div></div>
     </div>
+
+    <!-- NEEDS CONSTRUCTION (Field Fit Structure Specs; shown when config.design.url is set) -->
+    <div id="needs" class="needs" hidden>
+      <div class="stats-head plan-head">
+        <div>
+          <h2>Needs construction</h2>
+          <p class="muted">Field-fit structure specs waiting on a crew: new structures, rebuilds and maintenance of existing ones. Showing: <b id="plan-scope"></b> (follows the project and area filters).</p>
+        </div>
+        <div class="plan-dl">
+          <button id="plan-csv" class="btn">Download list (.csv)</button>
+          <button id="plan-gpx" class="btn btn-primary">GPS waypoints (.gpx)</button>
+        </div>
+      </div>
+      <div id="plan-kpis" class="kpis"></div>
+      <p id="plan-empty" class="muted pad" hidden>No specs need construction for this selection.</p>
+      <div class="chart-grid">
+        <div class="card"><h3>What the remaining work is made of</h3><div class="chart-box"><canvas id="chart-spec-type"></canvas></div></div>
+        <div class="card"><h3>Each project area, by specification type</h3><div id="chart-spec-areas-wrap" class="chart-box"><canvas id="chart-spec-areas"></canvas></div></div>
+        <div class="card wide"><h3>Specs needing construction by project area and type</h3><div class="table-wrap"><table id="spec-table" class="stats-table"></table></div></div>
+        <div class="card wide">
+          <h3 id="plan-count"></h3>
+          <p class="muted small">Click a location to find the spec on the map. The GPX file loads into Avenza, Gaia, CalTopo and most handheld GPS units.</p>
+          <div class="table-wrap"><table id="plan-list" class="stats-table plan-list"></table></div>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- BUILD PLAN (design specs vs as-built) -->
-  <section id="view-plan" class="view">
-    <div class="stats-head plan-head">
-      <div>
-        <h2>Build plan</h2>
-        <p class="muted">Field-fit design compared with what crews have built. Showing: <b id="plan-scope"></b></p>
-      </div>
-      <div class="plan-dl">
-        <button id="plan-csv" class="btn">Download list (.csv)</button>
-        <button id="plan-gpx" class="btn btn-primary">GPS waypoints (.gpx)</button>
-      </div>
-    </div>
-    <div id="plan-kpis" class="kpis"></div>
-    <div id="plan-progress"></div>
-    <div class="chart-grid">
-      <div class="card"><h3>Progress by project area</h3><div id="plan-areas" class="plan-areas"></div></div>
-      <div class="card"><h3>By structure type</h3><div class="table-wrap"><table id="plan-types" class="stats-table"></table></div></div>
-      <div class="card wide">
-        <h3 id="plan-count"></h3>
-        <p class="muted small">A structure counts as built when an as-built structure has been mapped at its location. Click a location to find it on the map. The GPX file loads into Avenza, Gaia, CalTopo and most handheld GPS units.</p>
-        <div class="table-wrap"><table id="plan-list" class="stats-table plan-list"></table></div>
-      </div>
-    </div>
-  </section>
 </main>
 
 <!-- Lightbox -->
@@ -165,14 +166,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=20261203b"></script>
-<script src="js/util.js?v=20261203b"></script>
-<script src="js/data.js?v=20261203b"></script>
-<script src="js/map.js?v=20261203b"></script>
-<script src="js/photos.js?v=20261203b"></script>
-<script src="js/stats.js?v=20261203b"></script>
-<script src="js/design.js?v=20261203b"></script>
-<script src="js/context.js?v=20261203b"></script>
-<script src="js/app.js?v=20261203b"></script>
+<script src="js/config.js?v=20261203c"></script>
+<script src="js/util.js?v=20261203c"></script>
+<script src="js/data.js?v=20261203c"></script>
+<script src="js/map.js?v=20261203c"></script>
+<script src="js/photos.js?v=20261203c"></script>
+<script src="js/stats.js?v=20261203c"></script>
+<script src="js/design.js?v=20261203c"></script>
+<script src="js/context.js?v=20261203c"></script>
+<script src="js/app.js?v=20261203c"></script>
 </body>
 </html>
