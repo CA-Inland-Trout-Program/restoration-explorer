@@ -11,7 +11,8 @@ See `PLAN.md` for goals, the platform decision and the roadmap. Keep `PLAN.md` c
    Never point the site at editable parent layers, never add tokens, API keys or credentials, and
    never add code that writes to AGOL.
 2. **Live data, no copies.** Don't bundle, export or cache AGOL data into the repo. The site must
-   reflect AGOL on every page load.
+   reflect AGOL on every page load. Exception: `data/` holds static reference tables derived from
+   outside datasets (PISCES, WBD), which are regenerated when project areas change (see `data/README.md`).
 3. **No build step.** Plain HTML/CSS/JS with classic `<script>` tags (no ES modules, bundlers or
    frameworks), so `index.html` runs straight from GitHub Pages or a double-click. Libraries come from
    cdnjs with pinned versions.
@@ -38,10 +39,13 @@ js/map.js         Leaflet map, area polygons, clustered structure markers, legen
 js/photos.js      photo grid, lightbox, downloads (single + zip), drag-to-desktop
 js/stats.js       Chart.js dashboard + area × season table
 js/design.js      Field Fit Structure Specs: spec vs as-built matching, Build plan view, CSV/GPX crew downloads
+js/context.js     project-area context table (watershed + native fish): sidebar card line and area detail panel
+data/             static reference tables + README (how each was made, how to regenerate)
+tools/            scripts that build the data/ tables
 js/app.js         shared filter state, sidebar, tabs, URL hash, startup
 PLAN.md           platform plan and roadmap
 ```
-Script order in `index.html` matters: config → util → data → map → photos → stats → design → app.
+Script order in `index.html` matters: config → util → data → map → photos → stats → design → context → app.
 
 ## Conventions
 - Data and script files use underscores; dates in file names are 8-digit `YYYYMMDD`, no separators.
@@ -57,6 +61,9 @@ Script order in `index.html` matters: config → util → data → map → photo
 - Project area cover images = the first image attached to each Project Areas feature (change it in AGOL).
 - Design specs: `config.design.url` must be a public, non-editable VIEW. A spec counts as built when an
   as-built in the same area lies within `matchMeters` (or from a status field, if configured).
+- Interface names: HUC8 = "Watershed", HUC12 = "Subwatershed". Sidebar cards show the dominant
+  subwatershed + native salmonids; the area detail shows the full watershed and fish context.
+- Never open/re-save the data CSVs in Excel (it turns 12-digit HUC codes into 1.6E+11).
 - Hierarchy: Project_Name → Area_Name (project area / meadow) → Reach_Name. Project_Areas is the
   authority for names.
 
@@ -70,6 +77,7 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 6. Build stats: KPIs and four panels render; clicking an area in the table selects it.
 6b. Build plan (when `design.url` is set): KPIs, per-area progress, list, CSV and GPX download; spec rings on the map.
 6c. Basemap tiles actually load (tile services do get retired).
+6d. Area cards show subwatershed + salmonids; clicking an area shows "Watershed & native fish".
 7. Mobile width (< 800px): ☰ opens the sidebar, the lightbox stacks vertically.
 8. Copy the URL with a selection, open it in a new tab, and confirm the same view appears.
 

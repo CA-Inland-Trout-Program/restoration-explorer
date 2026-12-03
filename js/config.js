@@ -90,6 +90,12 @@ window.PX = window.PX || {};
     },
 
     // Photo downloads
+    // ---- Project area context: watershed (USGS WBD) + native fish (CDFW PISCES) per project area.
+    // Static reference table, regenerated when project areas change (see data/README.md).
+    context: {
+      url: 'data/Project_Areas_Native_Fish_20261202.csv',
+    },
+
     // ---- Design layer: Field Fit Structure Specs (planned structures for crews and partners)
     // url: PUBLIC, query-only VIEW of item 5cb43d6778804df2a7e6010f8913ca3a (never the source layer).
     // Leave url empty to hide everything design-related.

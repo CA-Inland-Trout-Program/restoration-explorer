@@ -92,7 +92,7 @@
       '" data-project="' + U.esc(r.project || 'Other') + '" data-area="' + U.esc(r.area) + '">' +
       '<span class="ac-img">' + (img ? '<img loading="lazy" decoding="async" alt="" src="' + U.sized(img, 480) + '" srcset="' + U.sized(img, 480) + ' 1x, ' + U.sized(img, 900) + ' 2x">' : '') +
       '<span class="ac-name">' + U.esc(r.area) + '</span></span>' +
-      '<span class="ac-body"><span class="area-sub">' + sub + '</span>' +
+      '<span class="ac-body"><span class="area-sub">' + sub + '</span>' + PX.context.cardHtml(r.area) +
       (r.specs.length ? '<span class="ac-prog">' + PX.design.bar(built, r.specs.length) + '<small>' + built + ' / ' + r.specs.length + ' built</small></span>' : '') +
       '</span></button>';
   }
@@ -147,6 +147,7 @@
       (first ? '<p class="muted small">First structures built: ' + U.fmtDate(first) + '</p>' : '') +
       (ds ? '<div class="sum-design"><div class="sd-head"><b>Design progress</b><span>' + ds.built + ' of ' + ds.specified + ' built · ' + ds.remaining + ' to go</span></div>' +
         PX.design.bar(ds.built, ds.specified) + '</div>' : '') +
+      (state.area ? PX.context.detailHtml(state.area) : '') +
       (types.length ? '<div class="type-bars">' + types.slice(0, 6).map(([t, n]) =>
         '<div class="tb"><span>' + U.esc(t) + '</span><div><i style="width:' + Math.max(4, 100 * n / max) + '%;background:' + PX.map.colorFor(t) + '"></i></div><b>' + n + '</b></div>').join('') + '</div>' : '') +
       (photos.length ? '<div class="strip">' + photos.slice(0, 8).map((p, i) => '<img loading="lazy" src="' + U.sized(p.url, 240) + '" data-i="' + i + '" alt="">').join('') + '</div>' : '') +
@@ -286,6 +287,8 @@
       $('loading-msg').innerHTML = 'Could not load data from ArcGIS Online.<br><small>' + U.esc(e.message) + '</small>';
       return;
     }
+    try { await PX.context.load(D.areas); }
+    catch (e) { console.warn('[PX] project area context unavailable', e); }
     D.specs = null;
     if (PX.design.enabled()) {
       try {

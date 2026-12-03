@@ -1,0 +1,72 @@
+124|Coldstream Canyon|Coldstream Canyon|160501020201:100:Donner Creek|1605010202:Prosser Creek-Truckee River|16050102:Truckee|0
+88|Dismal Swamp|Dismal Swamp|171200070304:100:Dismal Creek-Deep Creek|1712000703:Deep Creek|17120007:Warner Lakes|0
+108|East Walker|East Walker|160503010304:100:Sonoma Canyon-East Walker River|1605030103:Upper East Walker River|16050301:East Walker|0
+125|Euer Valley|Euer Valley|160501020203:100:South Fork Prosser Creek|1605010202:Prosser Creek-Truckee River|16050102:Truckee|0
+103|Faith Valley|Faith Valley|160502010301:100:Upper West Fork Carson River|1605020103:West Fork Carson River|16050201:Upper Carson|0
+127|Forni Meadow|Forni|180201290302:75:Chimney Flat-South Fork American River;180201290301:25:Lake Aloha-South Fork American River|1802012903:Upper South Fork American River|18020129:South Fork American|0
+101|Glenshire|Glenshire|160501020206:100:Trout Creek-Truckee River|1605010202:Prosser Creek-Truckee River|16050102:Truckee|0
+79|Jackass Culvert|Jackass Culvert|180300020203:100:Fish Creek|1803000202:Upper South Fork Kern River|18030002:South Fork Kern|0
+122|Jawbone Meadow|Jawbone|180400091001:100:Jawbone Creek-Tuolumne River|1804000910:Big Creek-Tuolumne River|18040009:Upper Tuolumne|0
+56|Kern Meadows Phase I|Brown|180300020103:100:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+50|Kern Meadows Phase I|Bullfrog|180300020102:100:Mulkey Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+60|Kern Meadows Phase I|Casa Vieja|180300010401:100:Ninemile Creek|1803000104:Rattlesnake Creek-Kern River|18030001:Upper Kern|0
+62|Kern Meadows Phase I|Dutch|180901030405:100:Lower Cottonwood Creek|1809010304:Owens Lake|18090103:Owens Lake|0
+54|Kern Meadows Phase I|Fat Cow|180300020103:100:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+52|Kern Meadows Phase I|Horseshoe|180901030404:100:Upper Cottonwood Creek|1809010304:Owens Lake|18090103:Owens Lake|0
+61|Kern Meadows Phase I|Kingfisher|180300020103:100:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+63|Kern Meadows Phase I|Mulkey|180300020102:100:Mulkey Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+51|Kern Meadows Phase I|Poison Kern|180901030404:100:Upper Cottonwood Creek|1809010304:Owens Lake|18090103:Owens Lake|0
+58|Kern Meadows Phase I|Round Mountain|180300020103:100:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+53|Kern Meadows Phase I|Round Valley|180901030404:100:Upper Cottonwood Creek|1809010304:Owens Lake|18090103:Owens Lake|0
+55|Kern Meadows Phase I|Schaeffer|180300020103:100:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+59|Kern Meadows Phase I|Snake Creek|180300020104:100:Snake Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+57|Kern Meadows Phase I|Soda Creek|180300020103:100:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+81|Kern Meadows Phase I|Strawberry|180300020103:98:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|2
+66|Kern Meadows Phase II|Big Whitney|180300010204:100:Golden Trout Creek|1803000102:Golden Trout Creek-Kern River|18030001:Upper Kern|0
+67|Kern Meadows Phase II|Stokes|180300010204:100:Golden Trout Creek|1803000102:Golden Trout Creek-Kern River|18030001:Upper Kern|0
+83|Kern Meadows Phase II|Tunnel|180300020101:100:Lewis Stringer-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+65|Kern Meadows Phase III|South Fork|180300020101:100:Lewis Stringer-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+94|Kwolokam|Kwolokam|180300020701:100:Fay Creek|1803000207:Lower South Fork Kern River|18030002:South Fork Kern|0
+90|Modoc Meadows|Blue Lake Ranch|180200020203:100:Lower Cedar Creek-West Valley Reservoir|1802000202:Cedar Creek|18020002:Upper Pit|0
+123|Modoc Meadows|Dutch Flat|180200021503:100:Dutch Flat Creek|1802000215:Rush Creek-Ash Creek|18020002:Upper Pit|0
+87|Modoc Meadows|Fitzhugh|180200020403:100:Fitzhugh Creek|1802000204:Pine Creek-South Fork Pit River|18020002:Upper Pit|0
+86|Modoc Meadows|Hawkins|180200021602:100:Lower Willow Creek|1802000216:Willow Creek|18020002:Upper Pit|0
+89|Modoc Meadows|Higgins|180200021502:100:Rush Creek|1802000215:Rush Creek-Ash Creek|18020002:Upper Pit|0
+93|Modoc Meadows|Homestead|180200020101:100:East Creek|1802000201:Jess Valley-South Fork Pit River|18020002:Upper Pit|0
+106|Modoc Meadows|Lassen Creek|180200010305:100:Lassen Creek-Frontal Goose Lake|1802000103:Willow Creek-Frontal Goose Lake|18020001:Goose Lake|0
+105|Monache|Monache|180300020103:71:Soda Creek-South Fork Kern River;180300020104:29:Snake Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+78|Monache Phase I|Monache CDFW|180300020103:100:Soda Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|0
+92|Monache Phase II|Beck|180300020104:99:Snake Creek-South Fork Kern River|1803000201:Headwaters South Fork Kern River|18030002:South Fork Kern|1
+121|Murphy Ranch Meadow|Murphy Ranch|180400090902:100:Lower North Fork Tuolumne River|1804000909:North Fork Tuolumne River|18040009:Upper Tuolumne|0
+109|Pine Creek|Champs Flat|180800030204:93:Champs Flat-Pine Creek|1808000302:Middle Pine Creek|18080003:Honey-Eagle Lakes|2
+110|Pine Creek|Confluence|180800030202:100:South Corral Valley-Pine Creek|1808000302:Middle Pine Creek|18080003:Honey-Eagle Lakes|0
+95|Pine Creek|Logan Springs|180800030202:100:South Corral Valley-Pine Creek|1808000302:Middle Pine Creek|18080003:Honey-Eagle Lakes|0
+111|Pine Creek|McCoy Flat|180800030301:100:Antelope Valley-Pine Creek|1808000303:Lower Pine Creek-Eagle Lake|18080003:Honey-Eagle Lakes|0
+75|Sequoia Meadows|Granite Knob|180300020203:100:Fish Creek|1803000202:Upper South Fork Kern River|18030002:South Fork Kern|0
+72|Sequoia Meadows|Jackass|180300020203:100:Fish Creek|1803000202:Upper South Fork Kern River|18030002:South Fork Kern|0
+71|Sequoia Meadows|Last Chance|180300010503:100:Dry Meadow Creek|1803000105:Brush Creek-Kern River|18030001:Upper Kern|0
+73|Sequoia Meadows|Little Horse|180300010403:100:Rattlesnake Creek|1803000104:Rattlesnake Creek-Kern River|18030001:Upper Kern|0
+76|Sequoia Meadows|Little Troy|180300020203:100:Fish Creek|1803000202:Upper South Fork Kern River|18030002:South Fork Kern|0
+68|Sequoia Meadows|Packsaddle|180300010504:100:South Creek|1803000105:Brush Creek-Kern River|18030001:Upper Kern|0
+69|Sequoia Meadows|Parker Lower|180300010504:100:South Creek|1803000105:Brush Creek-Kern River|18030001:Upper Kern|0
+70|Sequoia Meadows|Parker Upper|180300010504:100:South Creek|1803000105:Brush Creek-Kern River|18030001:Upper Kern|0
+74|Sequoia Meadows|Powell|180300020203:100:Fish Creek|1803000202:Upper South Fork Kern River|18030002:South Fork Kern|0
+77|Sequoia Meadows|Troy Fish Creek|180300020203:100:Fish Creek|1803000202:Upper South Fork Kern River|18030002:South Fork Kern|0
+46|Sierra 8 Meadows|Beehive|180400061103:100:South Fork Willow Creek-Willow Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+43|Sierra 8 Meadows|Benedict|180400061102:100:Whisky Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+45|Sierra 8 Meadows|China|180400061102:100:Whisky Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+49|Sierra 8 Meadows|Chipmunk|180400061101:100:North Fork Willow Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+42|Sierra 8 Meadows|Meserve|180400061101:100:North Fork Willow Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+44|Sierra 8 Meadows|Peckinpah|180400061103:100:South Fork Willow Creek-Willow Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+47|Sierra 8 Meadows|Poison Sierra|180400061101:100:North Fork Willow Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+48|Sierra 8 Meadows|Texas Flat|180400061101:100:North Fork Willow Creek|1804000611:Willow Creek|18040006:Upper San Joaquin|0
+120|Slinkard Fish Barrier|Slinkard Barrier|160503020205:100:Slinkard Creek|1605030202:Middle West Walker River|16050302:West Walker|0
+99|Soda Creek Feather River|Soda Creek Feather|180201220902:100:Soda Creek-East Branch North Fork Feather River|1802012209:East Branch North Fork Feather River|18020122:East Branch North Fork Feather|0
+80|Taylor Meadow Restoration|Taylor|180300020303:100:Taylor Creek|1803000203:Middle South Fork Kern River|18030002:South Fork Kern|0
+117|Tule Meadows|Chico Camp|180300060301:100:Upper South Fork Tule River|1803000603:South Fork Tule River|18030006:Upper Tule|0
+116|Tule Meadows|Eagle|180300060301:100:Upper South Fork Tule River|1803000603:South Fork Tule River|18030006:Upper Tule|0
+118|Tule Meadows|Elephant Rock|180300060301:100:Upper South Fork Tule River|1803000603:South Fork Tule River|18030006:Upper Tule|0
+113|Tule Meadows|Mud Springs|180300060301:100:Upper South Fork Tule River|1803000603:South Fork Tule River|18030006:Upper Tule|0
+114|Tule Meadows|Redwoods|180300060301:100:Upper South Fork Tule River|1803000603:South Fork Tule River|18030006:Upper Tule|0
+102|Warner Valley Meadow|Warner Valley|180201210101:100:Warner Creek|1802012101:Headwaters North Fork Feather River|18020121:North Fork Feather|0
+107|Wassuk Mountains|Wassuk Mountains|160503010207:100:Baldwin Canyon|1605030102:Rough Creek|16050301:East Walker|0
