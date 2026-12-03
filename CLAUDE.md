@@ -31,6 +31,7 @@ See `PLAN.md` for goals, the platform decision and the roadmap. Keep `PLAN.md` c
 ```
 index.html        page shell (header with TU logo + back button, filter bar, map/photos/stats views, lightbox, about)
 img/              TU_logo_white.svg (header logo), TU_lockup_every_river.png (About page; from Nick's square-stacked-right-blue logo)
+img/fish/         native trout artwork (transparent WebP, 1000 px wide, cropped from Nick's PNGs; Lahontan has Stream + Lake forms)
 css/styles.css    all styles (TU navy/river palette; responsive at 1000px and 800px)
 js/config.js      services, fields, filters, basemaps, symbology, limits
 js/util.js        formatting, file naming, small helpers
@@ -41,12 +42,14 @@ js/photos.js      photo grid, lightbox, downloads (single + zip), drag-to-deskto
 js/stats.js       Chart.js dashboard + area × season table
 js/design.js      Field Fit Structure Specs: load + status, Build stats "Structure designs" panel, CSV/GPX crew downloads
 js/context.js     project-area context table (watershed + native fish): sidebar card line and area detail panel
+js/species_data.js content for California's 11 Heritage Trout (names, status, SOS II score, size, range, PISCES names, alsoAreas)
+js/species.js     sidebar "Native trout" tab: species cards, species report, species → project area links
 data/             static reference tables + README (how each was made, how to regenerate)
 tools/            scripts that build the data/ tables
 js/app.js         shared filter state, sidebar, tabs, URL hash, startup
 PLAN.md           platform plan and roadmap
 ```
-Script order in `index.html` matters: config → util → data → map → photos → stats → design → context → app.
+Script order in `index.html` matters: config → util → data → map → photos → stats → design → context → species_data → species → app.
 
 ## Conventions
 - Data and script files use underscores; dates in file names are 8-digit `YYYYMMDD`, no separators.
@@ -76,6 +79,12 @@ Script order in `index.html` matters: config → util → data → map → photo
   a card only when structures exist, and don't label areas "planned" (a restoration-status field may come later).
 - Hierarchy: Project_Name → Area_Name (project area / meadow) → Reach_Name. Project_Areas is the
   authority for names.
+- **Native trout tab** (sidebar tabs "Project areas" | "Native trout"; `#fish=<id>` opens a species report).
+  Species text lives only in `js/species_data.js`; keep it short (name, scientific name, status, SOS II score,
+  size, CA range, one-line risk) and check status facts against CDFW/USFWS before changing them. A species is
+  linked to a project area when its `pisces` name appears in the area's `Native_Salmonids` (PISCES, by HUC12);
+  add expert-confirmed areas to `alsoAreas`. Those areas are highlighted orange on the map while the report is open.
+  Choosing an area anywhere switches the sidebar back to Project areas. Mountain Whitefish has no card (no artwork).
 
 ## Testing checklist (run after every change)
 Test on the live site after pushing (or open `index.html` locally), and check:
@@ -91,6 +100,9 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 6c. Basemap tiles actually load (tile services do get retired).
 6d. Area cards show subwatershed + salmonids; clicking an area shows three pill boxes: LTPBR Implementation,
     Structure Designs (unbuilt specs) and Project Area Attributes (watershed + native fish).
+6e. Native trout tab: 11 cards in three groups; a card opens its report (‹ › step through species, ✕ returns to the list);
+    Lahontan Stream/Lake toggle swaps the art; area chips open the area; the map fits and highlights the species' areas;
+    salmonid pills in an area's details open the species report; `#fish=california-golden` deep-links.
 7. Mobile width (< 800px): ☰ opens the sidebar, the lightbox stacks vertically.
 8. Copy the URL with a selection, open it in a new tab, and confirm the same view appears.
 

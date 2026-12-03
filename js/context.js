@@ -56,8 +56,14 @@
         }),
         nativeCount: +r.All_Native_Fish_Count || 0,
         note: r.Fish_Data_Note || '',
+        expert: [],
       });
     });
+    // Native trout confirmed by TU staff where PISCES is too coarse (alsoAreas in js/species_data.js)
+    (PX.speciesData || []).forEach(sp => (sp.alsoAreas || []).forEach(area => {
+      const c = byArea.get(area);
+      if (c && !c.salmonids.some(n => n.toLowerCase() === sp.name.toLowerCase())) { c.salmonids.push(sp.name); c.expert.push(sp.name); }
+    }));
     return byArea.size;
   }
 
@@ -91,7 +97,13 @@
     const multi = c.subwatersheds.length > 1;
     const statusOf = new Map(c.listings.map(l => [l.name, l.codes]));
     const group = (label, pills) => pills ? '<div class="pg"><span class="pg-label">' + label + '</span><div class="pills">' + pills + '</div></div>' : '';
-    const fishPills = (names, cls) => names.map(n => '<span class="pill ' + cls + '">' + U.esc(n) + (statusOf.get(n) ? codeBadges(statusOf.get(n)) : '') + '</span>').join('');
+    // Native trout with a species account (js/species_data.js) open its report in the Native trout tab
+    const fishPills = (names, cls) => names.map(n => {
+      const id = PX.species && PX.species.idFor(n);
+      const inner = U.esc(n) + (statusOf.get(n) ? codeBadges(statusOf.get(n)) : '');
+      return id ? '<button type="button" class="pill ' + cls + ' fish-link" data-fish="' + U.esc(id) + '" title="About the ' + U.esc(n) + '">' + inner + ' <span aria-hidden="true">›</span></button>'
+        : '<span class="pill ' + cls + '">' + inner + '</span>';
+    }).join('');
     return '<div class="sum-box b-attrs">' +
       '<div class="sb-head"><h3>Project Area Attributes</h3><small>Watershed and native fish</small></div>' +
       group('Watershed', '<span class="pill p-ws" title="HUC8 ' + U.esc(c.watershedCode) + '">' + U.esc(c.watershed) + '</span>') +
@@ -99,7 +111,8 @@
         '<span class="pill p-sws" title="HUC12 ' + U.esc(sw.code) + '">' + U.esc(sw.name) + (multi && sw.pct != null ? ' <small>' + sw.pct + '%</small>' : '') + '</span>').join('')) +
       group('Native salmonids', c.salmonids.length ? fishPills(c.salmonids, 'p-fish') : '<span class="pill p-soft">None mapped</span>') +
       group('Other fish of concern', c.otherFish.length ? fishPills(c.otherFish, 'p-fish-soft') : '') +
-      (c.note ? '<p class="ctx-note">' + U.esc(c.note) + '.</p>' : '') +
+      (c.note && !c.expert.length ? '<p class="ctx-note">' + U.esc(c.note) + '.</p>' : '') +
+      (c.expert.length ? '<p class="ctx-note">' + U.esc(c.expert.join(', ')) + ': confirmed by Trout Unlimited staff (not mapped by PISCES here).</p>' : '') +
       '<p class="ctx-src">Native fish ranges: CDFW PISCES, mapped by subwatershed (HUC12). Watersheds: USGS WBD. ' +
       '<abbr class="code fed" title="Federal listing">FT/FE</abbr> federal, <abbr class="code state" title="California listing">ST/SE/FP</abbr> state, ' +
       '<abbr class="code" title="CDFW Fish Species of Special Concern">FSSC</abbr> CDFW species of special concern.</p>' +

@@ -48,7 +48,8 @@
       iconCreateFunction: c => {
         const n = c.getChildCount();
         const sz = n < 5 ? 38 : n < 15 ? 46 : 54;
-        return L.divIcon({ html: '<span><b>' + n + '</b><small>areas</small></span>', className: 'px-cluster area', iconSize: [sz, sz] });
+        const fish = fishSet && c.getAllChildMarkers().some(m => m._pxFish);   // cluster holds an area for the chosen trout
+        return L.divIcon({ html: '<span><b>' + n + '</b><small>areas</small></span>', className: 'px-cluster area' + (fish ? ' has-fish' : ''), iconSize: [sz, sz] });
       },
     }).addTo(map);
     areaMarkers.on('clustermouseover', e => {
@@ -95,7 +96,7 @@
     });
   }
 
-  let selArea = null, selProject = null, structRenderer;
+  let selArea = null, selProject = null, fishSet = null, structRenderer;
 
   function applyZoom() {
     const z = map.getZoom(), Z = C.mapZoom;
@@ -109,6 +110,9 @@
     const p = f.properties;
     const isSel = selArea && p.Area_Name === selArea;
     const inProj = selProject && p.Project_Name === selProject;
+    if (!isSel && fishSet && fishSet.has(p.Area_Name)) {   // project areas where the chosen native trout occurs
+      return { className: 'px-area', color: '#ff9f1c', weight: 10, opacity: 0.95, fillColor: '#ff9f1c', fillOpacity: 0.18 };
+    }
     return {
       className: 'px-area',
       color: isSel ? '#ffd166' : inProj ? '#fff8dc' : '#f6f1d8',
@@ -143,7 +147,7 @@
       '<div class="tt-cta">Click for more information →</div></div></div>';
   }
 
-  const pinIcon = sel => L.divIcon({ className: 'px-area-pin' + (sel ? ' sel' : ''), iconSize: [22, 22], html: '<i></i>' });
+  const pinIcon = (sel, fish) => L.divIcon({ className: 'px-area-pin' + (sel ? ' sel' : '') + (fish ? ' fish' : ''), iconSize: [22, 22], html: '<i></i>' });
 
   function setAreas(features) {
     areaLayer.clearLayers();
@@ -170,8 +174,22 @@
     areaLayer.setStyle(areaStyle);
     areaMarkerByName.forEach((m, name) => {
       const sel = name === area;
-      if (m._pxSel !== sel) { m._pxSel = sel; m.setIcon(pinIcon(sel)); }   // works even while inside a cluster
+      if (m._pxSel !== sel) { m._pxSel = sel; m.setIcon(pinIcon(sel, m._pxFish)); }   // works even while inside a cluster
     });
+  }
+
+  // Highlight the project areas where a chosen native trout occurs (names: array of Area_Name, or null to clear)
+  function highlightFish(names) {
+    const next = names && names.length ? new Set(names) : null;
+    const key = next ? [...next].sort().join('|') : '';
+    if (key === (fishSet ? [...fishSet].sort().join('|') : '')) return;
+    fishSet = next;
+    areaLayer.setStyle(areaStyle);
+    areaMarkerByName.forEach((m, name) => {
+      const fish = !!(fishSet && fishSet.has(name));
+      if (m._pxFish !== fish) { m._pxFish = fish; m.setIcon(pinIcon(m._pxSel, fish)); }
+    });
+    areaMarkers.refreshClusters();
   }
 
   function popupHtml(s) {
@@ -309,5 +327,5 @@
 
   function invalidate() { map && setTimeout(() => map.invalidateSize(), 50); }
 
-  PX.map = { init, setAreas, setStructures, setSpecs, enableSpecs, focusSpec, highlight, fitTo, boundsOfAreas, home, invalidate, colorFor };
+  PX.map = { init, setAreas, setStructures, setSpecs, enableSpecs, focusSpec, highlight, highlightFish, fitTo, boundsOfAreas, home, invalidate, colorFor };
 })();

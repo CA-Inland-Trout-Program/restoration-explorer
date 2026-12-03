@@ -39,3 +39,9 @@ expert judgment separately (e.g. a hand-edited `Target_Species` field in AGOL).
 
 **Never open and re-save this CSV in Excel**: it converts 12-digit HUC codes to scientific notation
 (1.60501E+11) and destroys them. Use a text editor, QGIS, or import with HUC columns set to Text.
+
+## Native trout links (js/species_data.js)
+
+The "Native trout" tab links each Heritage Trout species to project areas whose `Native_Salmonids` (this table)
+contains one of the species' `pisces` names. Because PISCES maps whole subwatersheds, add areas confirmed by TU
+staff to that species' `alsoAreas` list rather than editing this CSV.

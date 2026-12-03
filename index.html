@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
   <!-- Bump ?v= on every release so browsers fetch fresh CSS/JS (GitHub Pages caches up to 10 min) -->
-  <link rel="stylesheet" href="css/styles.css?v=20261203d">
+  <link rel="stylesheet" href="css/styles.css?v=20261203e">
 </head>
 <body data-view="map">
 
@@ -47,11 +47,21 @@
   <!-- MAP -->
   <section id="view-map" class="view active">
     <aside id="sidebar">
-      <div id="area-summary" class="summary" hidden></div>
-      <div class="sidebar-tools">
-        <input id="area-search" type="search" placeholder="Find a meadow or project…" aria-label="Find a project area">
+      <div id="side-tabs" class="side-tabs" role="tablist" aria-label="Sidebar">
+        <button type="button" role="tab" data-side="areas" class="active" aria-selected="true">Project areas</button>
+        <button type="button" role="tab" data-side="fish" aria-selected="false">Native trout <i>11</i></button>
       </div>
-      <div id="area-list"></div>
+      <div id="side-areas" class="side-pane" role="tabpanel">
+        <div id="area-summary" class="summary" hidden></div>
+        <div class="sidebar-tools">
+          <input id="area-search" type="search" placeholder="Find a meadow or project…" aria-label="Find a project area">
+        </div>
+        <div id="area-list"></div>
+      </div>
+      <div id="side-fish" class="side-pane" role="tabpanel" hidden>
+        <div id="fish-report" class="fish-report" hidden></div>
+        <div id="fish-list" class="fish-list"></div>
+      </div>
     </aside>
     <div id="map" aria-label="Map of project areas and structures"></div>
   </section>
@@ -157,7 +167,7 @@
     <h2 id="about-title">CA Inland Trout Process-Based Restoration Explorer</h2>
     <p>Trout Unlimited and its partners use <b>low-tech process-based restoration (LTPBR)</b>, which means hand-built, wood-and-sod structures such as beaver dam analogs (BDAs) and post-assisted log structures (PALS), to slow water, reconnect incised channels to their floodplains, and rebuild wet meadows that support native trout.</p>
     <p>Every point on this map is a structure that a crew built and mapped in the field. Photos come straight from the field record, and selected structures get <b>monitoring visits</b>: crews return over the years to re-photograph them and show how each site changes.</p>
-    <p class="muted small">Data are read live from Trout Unlimited's ArcGIS Online feature services on each visit. Project area outlines are approximate. Native fish ranges: CDFW PISCES; watersheds: USGS Watershed Boundary Dataset. Photos may be downloaded and shared with credit to Trout Unlimited.</p>
+    <p class="muted small">Data are read live from Trout Unlimited's ArcGIS Online feature services on each visit. Project area outlines are approximate. Native fish ranges: CDFW PISCES; native trout accounts: CDFW, USFWS and State of the Salmonids II (Moyle et al. 2017); watersheds: USGS Watershed Boundary Dataset. Photos may be downloaded and shared with credit to Trout Unlimited.</p>
   </div>
 </div>
 
@@ -172,14 +182,16 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=20261203d"></script>
-<script src="js/util.js?v=20261203d"></script>
-<script src="js/data.js?v=20261203d"></script>
-<script src="js/map.js?v=20261203d"></script>
-<script src="js/photos.js?v=20261203d"></script>
-<script src="js/stats.js?v=20261203d"></script>
-<script src="js/design.js?v=20261203d"></script>
-<script src="js/context.js?v=20261203d"></script>
-<script src="js/app.js?v=20261203d"></script>
+<script src="js/config.js?v=20261203e"></script>
+<script src="js/util.js?v=20261203e"></script>
+<script src="js/data.js?v=20261203e"></script>
+<script src="js/map.js?v=20261203e"></script>
+<script src="js/photos.js?v=20261203e"></script>
+<script src="js/stats.js?v=20261203e"></script>
+<script src="js/design.js?v=20261203e"></script>
+<script src="js/context.js?v=20261203e"></script>
+<script src="js/species_data.js?v=20261203e"></script>
+<script src="js/species.js?v=20261203e"></script>
+<script src="js/app.js?v=20261203e"></script>
 </body>
 </html>

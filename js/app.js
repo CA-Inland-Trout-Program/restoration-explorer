@@ -1,9 +1,9 @@
 /* App controller: shared filter state, sidebar, view tabs, URL hash. */
 (function () {
   const U = PX.util;
-  const state = { view: 'map', project: '', area: '', year: '', type: '', show: '', includeVisits: true, sort: 'new' };  // show: '' = as-built stats, 'needs' = structure designs
+  const state = { view: 'map', project: '', area: '', year: '', type: '', show: '', includeVisits: true, sort: 'new', side: 'areas', fish: '' };  // show: '' = as-built stats, 'needs' = structure designs; side: sidebar tab ('areas' | 'fish'); fish: species id (js/species_data.js)
   let D = null;           // loaded data
-  let lastFit = '';
+  let lastFit = '', lastFishFit = '';
 
   const $ = id => document.getElementById(id);
 
@@ -193,6 +193,31 @@
     });
   }
 
+  // ---------- Sidebar tabs: Project areas | Native trout ----------
+  function renderSide() {
+    const fishOn = state.side === 'fish';
+    document.querySelectorAll('#side-tabs button').forEach(b => {
+      const on = b.dataset.side === state.side;
+      b.classList.toggle('active', on); b.setAttribute('aria-selected', on);
+    });
+    $('side-areas').hidden = fishOn;
+    $('side-fish').hidden = !fishOn;
+    const sp = fishOn && state.fish ? PX.species.get(state.fish) : null;
+    PX.map.highlightFish(sp ? PX.species.areasFor(sp.id).map(a => a.area) : null);
+    if (!fishOn) return;
+    $('fish-report').hidden = !sp;
+    $('fish-list').hidden = !!sp;
+    if (sp) $('fish-report').innerHTML = PX.species.reportHtml(sp.id);
+    else $('fish-list').innerHTML = PX.species.listHtml('');
+  }
+
+  // Zoom out to every project area where the chosen trout occurs (area markers stay visible at zoom 11)
+  function fitFish() {
+    const names = new Set(PX.species.areasFor(state.fish).map(a => a.area));
+    if (!names.size) return;
+    PX.map.fitTo(PX.map.boundsOfAreas(D.areas.filter(f => names.has(f.properties.Area_Name))), 11);
+  }
+
   // ---------- Views ----------
   function showView() {
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
@@ -213,6 +238,7 @@
     if (D.specs) PX.map.setSpecs(specs);
     PX.map.highlight(state.project, state.area);
     renderSidebar();
+    renderSide();
 
     if (state.view === 'photos') PX.photos.renderGrid(filterPhotos(structs), selectionLabel());
     if (state.view === 'stats') {
@@ -234,6 +260,9 @@
       PX.map.fitTo(pts, state.area ? 17 : 14);
       lastFit = key;
     }
+    const fishKey = state.side === 'fish' ? state.fish : '';
+    if (fishKey && fishKey !== lastFishFit && state.view === 'map') fitFish();
+    lastFishFit = fishKey;
     writeHash();
   }
 
@@ -243,8 +272,10 @@
   }
 
   function setState(patch, opts) {
-    const prevView = state.view, prevArea = state.area, prevProject = state.project;
+    const prevView = state.view, prevArea = state.area, prevProject = state.project, prevFish = state.fish, prevSide = state.side;
     if ('project' in patch && !('area' in patch) && patch.project !== state.project) patch.area = '';
+    // Choosing a project or area (map, cards, tables, species report) shows the Project areas tab
+    if (!('side' in patch) && ((patch.area && patch.area !== state.area) || (patch.project && patch.project !== state.project))) patch.side = 'areas';
     Object.assign(state, patch);
     // keep project consistent with area
     if (state.view === 'plan') { state.view = 'stats'; state.show = 'needs'; }   // old Build plan links
@@ -255,16 +286,26 @@
     }
     // A view change adds a history entry, so the browser / phone back button returns to the map
     if (state.view !== prevView) { navPush = true; leftMapByTab = prevView === 'map'; }
+    else if (state.fish !== prevFish || state.side !== prevSide) navPush = true;   // browser back steps out of a species report
     render(opts);
+    if (state.side === 'fish' && (state.fish !== prevFish || prevSide !== 'fish')) {
+      const card = !state.fish && prevFish && document.querySelector('.fish-card[data-fish="' + prevFish + '"]');
+      if (card) card.scrollIntoView({ block: 'center' }); else revealDetails();
+    }
     if ((state.area && state.area !== prevArea) || (state.project && !state.area && state.project !== prevProject)) revealDetails();
   }
 
   // ---------- URL hash (shareable links) ----------
-  const HASH_KEYS = ['view', 'project', 'area', 'year', 'type', 'show'];
+  const HASH_KEYS = ['view', 'project', 'area', 'year', 'type', 'show', 'side', 'fish'];
   let navPush = false, leftMapByTab = false;
   function writeHash() {
     const p = new URLSearchParams();
-    HASH_KEYS.forEach(k => { if (state[k] && !(k === 'view' && state[k] === 'map')) p.set(k, state[k]); });
+    HASH_KEYS.forEach(k => {
+      if (!state[k] || (k === 'view' && state[k] === 'map')) return;
+      if (k === 'side' && state.side === 'areas' && !state.fish) return;   // default tab; written only to keep a species with the areas tab open
+      if (k === 'side' && state.side === 'fish' && state.fish) return;     // #fish=<id> alone opens the Native trout tab
+      p.set(k, state[k]);
+    });
     const h = p.toString();
     const url = h ? '#' + h : location.pathname + location.search;
     if (navPush) history.pushState(null, '', url); else history.replaceState(null, '', url);
@@ -273,6 +314,9 @@
   function readHash(reset) {
     const p = new URLSearchParams(location.hash.slice(1));
     HASH_KEYS.forEach(k => { if (p.get(k)) state[k] = p.get(k); else if (reset) state[k] = k === 'view' ? 'map' : ''; });
+    if (!p.get('side')) state.side = state.fish ? 'fish' : 'areas';
+    if (state.side !== 'fish') state.side = 'areas';
+    if (state.fish && !PX.species.get(state.fish)) state.fish = '';
     if (state.view === 'plan') { state.view = 'stats'; state.show = 'needs'; }   // the Build plan tab became a Build stats panel
   }
 
@@ -310,6 +354,25 @@
       if (a) { e.preventDefault(); setState({ area: a.dataset.area, project: '' }); }
     });
     $('sidebar-toggle').onclick = () => document.body.classList.toggle('sidebar-open');
+    // Sidebar tabs and the Native trout tab
+    $('side-tabs').addEventListener('click', e => {
+      const b = e.target.closest('button[data-side]');
+      if (b) setState({ side: b.dataset.side, view: 'map' });
+    });
+    PX.species.wire($('fish-list'), $('fish-report'), {
+      onSelect: id => setState({ side: 'fish', fish: id }),
+      onRedraw: () => renderSide(),
+      onArea: (project, area) => {
+        setState({ side: 'areas', project, area });
+        if (window.innerWidth < 800) document.body.classList.add('sidebar-open');
+      },
+      onFit: () => { if (window.innerWidth < 800) document.body.classList.remove('sidebar-open'); fitFish(); },
+    });
+    // Native trout pills in an area's details open that species' report
+    $('area-summary').addEventListener('click', e => {
+      const b = e.target.closest('.fish-link[data-fish]');
+      if (b) setState({ side: 'fish', fish: b.dataset.fish });
+    });
     $('about-btn').onclick = () => { $('about').hidden = false; };
     $('about-close').onclick = () => { $('about').hidden = true; };
     window.addEventListener('resize', () => { PX.stats.resize(); PX.design.resize(); });
@@ -341,6 +404,7 @@
       areaInfo,
       onAreaClick: (project, area) => {
         if (area !== state.area) setState({ project, area });
+        else if (state.side !== 'areas') setState({ side: 'areas' });
         else revealDetails();
         if (window.innerWidth < 800) document.body.classList.add('sidebar-open');   // phones: show the details
       },
@@ -361,6 +425,7 @@
     }
     try { await PX.context.load(D.areas); }
     catch (e) { console.warn('[PX] project area context unavailable', e); }
+    PX.species.index(D.areas.map(f => ({ area: f.properties.Area_Name, project: f.properties.Project_Name })));
     D.specs = null;
     if (PX.design.enabled()) {
       try {

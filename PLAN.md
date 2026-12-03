@@ -74,6 +74,11 @@ photos, build stats.
 - Headcuts, Reach lines, Project complexes, Observation points.
 - Monitoring summaries: stream temperature, NDVI/greenness trends, as data products mature.
 
+**Native trout (added 20261203).** Sidebar "Native trout" tab: cards and short reports for California's 11 Heritage Trout
+(status, SOS II score, size, CA range) linked to the project areas where PISCES maps each fish. Next: confirm expert
+links PISCES misses (`alsoAreas`; Warner Lakes Redband ↔ Dismal Swamp added 20261203), Mountain Whitefish art,
+and a refresh when State of the Salmonids III is released (2027).
+
 **Phase 4, storytelling and impact.**
 - Project pages with a short narrative, key numbers, and best photos (curated with a "featured" flag in AGOL).
 - Embeddable views for the TU website and partner sites.
