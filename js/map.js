@@ -56,11 +56,15 @@
       e.layer.bindTooltip(n + ' project areas · click to zoom in', { className: 'px-tip', direction: 'top', offset: [0, -16] }).openTooltip();
     });
 
-    // Zoomed in: individual structures (canvas = fast for thousands of points; no grouping)
+    // Zoomed in: individual structures, no grouping. SVG (not canvas): a canvas layer swallows the mouse
+    // over its whole area and blocks hover/click on the project-area outlines beneath it. With SVG, only
+    // the points themselves catch the mouse (pane svg roots get pointer-events:none in styles.css).
     structLayer = L.layerGroup().addTo(map);
-    structRenderer = L.canvas({ pane: 'structs', padding: 0.3 });
+    structRenderer = L.svg({ pane: 'structs', padding: 0.3 });
 
     map.on('zoomend', applyZoom);
+    // Close area hover cards before panes are hidden/shown by zoom (avoids orphaned sticky tooltips)
+    map.on('zoomstart', () => { areaLayer.eachLayer(l => l.closeTooltip()); areaMarkers.eachLayer(l => l.closeTooltip()); });
     applyZoom();
 
     // Design specs: their own pane above the as-builts so rings stay clickable

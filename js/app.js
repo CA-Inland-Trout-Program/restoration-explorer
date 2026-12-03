@@ -117,8 +117,7 @@
     const html = [...groups.keys()].sort().map(proj => {
       const list = groups.get(proj).sort((a, b) =>
         (b.structs.length + b.specs.length) - (a.structs.length + a.specs.length) || a.area.localeCompare(b.area));
-      const total = list.reduce((n, r) => n + r.structs.length, 0);
-      return '<div class="proj-group"><button class="proj-head' + (state.project === proj ? ' active' : '') + '" data-project="' + U.esc(proj) + '"><span>' + U.esc(proj) + '</span><small>' + total + ' built</small></button>' +
+      return '<div class="proj-group"><button class="proj-head' + (state.project === proj ? ' active' : '') + '" data-project="' + U.esc(proj) + '"><span>' + U.esc(proj) + '</span></button>' +
         '<div class="area-cards">' + list.map(areaCard).join('') + '</div></div>';
     }).join('');
     $('area-list').innerHTML = html || '<p class="muted pad">No project areas match.</p>';
@@ -176,7 +175,6 @@
     fillSelects();
     showView();
     const structs = filterStructures(false);
-    $('f-summary').textContent = structs.length.toLocaleString() + ' structures';
 
     PX.map.setStructures(structs);
     const specs = filterSpecs();

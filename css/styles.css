@@ -377,3 +377,6 @@ body:not([data-view="map"]) #sidebar-toggle { display: none; }
 .about-card { max-width: 620px; padding-top: 26px; }
 .about-logo { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 14px; }
 .about-card h2 { font-size: 22px; line-height: 1.2; margin-bottom: 10px; text-align: center; }
+
+/* Let the mouse pass through empty parts of the area/structure SVG layers (only shapes are interactive) */
+.leaflet-structs-pane > svg, .leaflet-areas-pane > svg { pointer-events: none; }
