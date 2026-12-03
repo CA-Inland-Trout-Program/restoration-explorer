@@ -85,19 +85,20 @@
     }).join('');
   }
 
-  // Area detail panel
+  // Area detail panel: "Project Area Attributes" box, as coloured pills
   function detailHtml(area) {
     const c = get(area); if (!c) return '';
     const multi = c.subwatersheds.length > 1;
-    const row = (label, value) => value ? '<div class="ctx-row"><span>' + label + '</span><div>' + value + '</div></div>' : '';
     const statusOf = new Map(c.listings.map(l => [l.name, l.codes]));
-    const fishList = names => '<ul class="ctx-fish">' + names.map(n => '<li>' + U.esc(n) + (statusOf.get(n) ? ' ' + codeBadges(statusOf.get(n)) : '') + '</li>').join('') + '</ul>';
-    return '<div class="sum-context">' +
-      '<h3>Watershed &amp; native fish</h3>' +
-      row('Watershed', U.esc(c.watershed) + ' <small>HUC8 ' + U.esc(c.watershedCode) + '</small>') +
-      row(multi ? 'Subwatersheds' : 'Subwatershed', c.subwatersheds.map(s => U.esc(s.name) + (multi && s.pct != null ? ' <small>' + s.pct + '%</small>' : '')).join('<br>')) +
-      row('Native salmonids', c.salmonids.length ? fishList(c.salmonids) : '<span class="muted">None mapped</span>') +
-      row('Other fish of concern', c.otherFish.length ? fishList(c.otherFish) : '') +
+    const group = (label, pills) => pills ? '<div class="pg"><span class="pg-label">' + label + '</span><div class="pills">' + pills + '</div></div>' : '';
+    const fishPills = (names, cls) => names.map(n => '<span class="pill ' + cls + '">' + U.esc(n) + (statusOf.get(n) ? codeBadges(statusOf.get(n)) : '') + '</span>').join('');
+    return '<div class="sum-box b-attrs">' +
+      '<div class="sb-head"><h3>Project Area Attributes</h3><small>Watershed and native fish</small></div>' +
+      group('Watershed', '<span class="pill p-ws" title="HUC8 ' + U.esc(c.watershedCode) + '">' + U.esc(c.watershed) + '</span>') +
+      group(multi ? 'Subwatersheds' : 'Subwatershed', c.subwatersheds.map(sw =>
+        '<span class="pill p-sws" title="HUC12 ' + U.esc(sw.code) + '">' + U.esc(sw.name) + (multi && sw.pct != null ? ' <small>' + sw.pct + '%</small>' : '') + '</span>').join('')) +
+      group('Native salmonids', c.salmonids.length ? fishPills(c.salmonids, 'p-fish') : '<span class="pill p-soft">None mapped</span>') +
+      group('Other fish of concern', c.otherFish.length ? fishPills(c.otherFish, 'p-fish-soft') : '') +
       (c.note ? '<p class="ctx-note">' + U.esc(c.note) + '.</p>' : '') +
       '<p class="ctx-src">Native fish ranges: CDFW PISCES, mapped by subwatershed (HUC12). Watersheds: USGS WBD. ' +
       '<abbr class="code fed" title="Federal listing">FT/FE</abbr> federal, <abbr class="code state" title="California listing">ST/SE/FP</abbr> state, ' +

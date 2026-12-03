@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
   <!-- Bump ?v= on every release so browsers fetch fresh CSS/JS (GitHub Pages caches up to 10 min) -->
-  <link rel="stylesheet" href="css/styles.css?v=20261203c">
+  <link rel="stylesheet" href="css/styles.css?v=20261203d">
 </head>
 <body data-view="map">
 
@@ -79,10 +79,15 @@
 
   <!-- STATS -->
   <section id="view-stats" class="view">
-    <div class="stats-head">
+    <div class="stats-top">
       <h2>Build statistics</h2>
-      <p class="muted">Showing: <b id="stats-scope"></b>. Time charts show every build year for the selection.</p>
+      <div id="stats-switch" class="seg" role="tablist" aria-label="Statistics to show" hidden>
+        <button type="button" data-show="" class="active">As-built structures</button>
+        <button type="button" data-show="needs">Structure designs: needs construction</button>
+      </div>
     </div>
+    <div id="stats-built">
+    <p class="muted stats-scope">Showing: <b id="stats-scope"></b>. Time charts show every build year for the selection.</p>
     <div id="kpis" class="kpis"></div>
     <div class="chart-grid">
       <div class="card"><h3>Structures built each season, by type</h3><div class="chart-box"><canvas id="chart-year"></canvas></div></div>
@@ -90,12 +95,13 @@
       <div class="card wide"><h3>Each project area, by build season</h3><div id="chart-areas-wrap" class="chart-box"><canvas id="chart-areas"></canvas></div></div>
       <div class="card wide"><h3>Structures by project area and season</h3><div class="table-wrap"><table id="stats-table" class="stats-table"></table></div></div>
     </div>
+    </div>
 
     <!-- NEEDS CONSTRUCTION (Field Fit Structure Specs; shown when config.design.url is set) -->
     <div id="needs" class="needs" hidden>
       <div class="stats-head plan-head">
         <div>
-          <h2>Needs construction</h2>
+          <h2 class="needs-title">Structure designs needing construction</h2>
           <p class="muted">Field-fit structure specs waiting on a crew: new structures, rebuilds and maintenance of existing ones. Showing: <b id="plan-scope"></b> (follows the project and area filters).</p>
         </div>
         <div class="plan-dl">
@@ -166,14 +172,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=20261203c"></script>
-<script src="js/util.js?v=20261203c"></script>
-<script src="js/data.js?v=20261203c"></script>
-<script src="js/map.js?v=20261203c"></script>
-<script src="js/photos.js?v=20261203c"></script>
-<script src="js/stats.js?v=20261203c"></script>
-<script src="js/design.js?v=20261203c"></script>
-<script src="js/context.js?v=20261203c"></script>
-<script src="js/app.js?v=20261203c"></script>
+<script src="js/config.js?v=20261203d"></script>
+<script src="js/util.js?v=20261203d"></script>
+<script src="js/data.js?v=20261203d"></script>
+<script src="js/map.js?v=20261203d"></script>
+<script src="js/photos.js?v=20261203d"></script>
+<script src="js/stats.js?v=20261203d"></script>
+<script src="js/design.js?v=20261203d"></script>
+<script src="js/context.js?v=20261203d"></script>
+<script src="js/app.js?v=20261203d"></script>
 </body>
 </html>

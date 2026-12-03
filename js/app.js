@@ -1,7 +1,7 @@
 /* App controller: shared filter state, sidebar, view tabs, URL hash. */
 (function () {
   const U = PX.util;
-  const state = { view: 'map', project: '', area: '', year: '', type: '', includeVisits: true, sort: 'new' };
+  const state = { view: 'map', project: '', area: '', year: '', type: '', show: '', includeVisits: true, sort: 'new' };  // show: '' = as-built stats, 'needs' = structure designs
   let D = null;           // loaded data
   let lastFit = '';
 
@@ -97,7 +97,7 @@
       '<span class="ac-img">' + (img ? '<img loading="lazy" decoding="async" alt="" src="' + U.sized(img, 480) + '" srcset="' + U.sized(img, 480) + ' 1x, ' + U.sized(img, 900) + ' 2x">' : '') +
       '<span class="ac-name">' + U.esc(r.area) + '</span></span>' +
       '<span class="ac-body">' + (sub ? '<span class="area-sub">' + sub + '</span>' : '') + PX.context.cardHtml(r.area) +
-      (todo ? '<span class="ac-todo">' + todo + ' spec' + (todo === 1 ? '' : 's') + ' need construction</span>' : '') +
+      (todo ? '<span class="ac-todo"><b>' + todo + '</b> spec' + (todo === 1 ? '' : 's') + ' need construction</span>' : '') +
       '</span></button>';
   }
 
@@ -127,6 +127,11 @@
     renderSummary(structs, specs);
   }
 
+  // Coloured pill: number (optional) + label
+  const pill = (cls, num, label, title) => '<span class="pill ' + cls + '"' + (title ? ' title="' + U.esc(title) + '"' : '') + '>' +
+    (num != null && num !== '' ? '<b>' + num + '</b> ' : '') + U.esc(label) + '</span>';
+  const boxHead = (title, sub) => '<div class="sb-head"><h3>' + title + '</h3>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+
   function renderSummary(structs, specs) {
     const box = $('area-summary');
     if (!state.area && !state.project) { box.hidden = true; return; }
@@ -137,31 +142,55 @@
     const img = state.area && D.areaImages && D.areaImages.get(state.area);
     const types = [...U.countBy(structs, s => s.type)].sort((a, b) => b[1] - a[1]);
     const max = types.length ? types[0][1] : 1;
+    const years = U.yearRange(new Set(structs.map(s => s.year)));
+    const monitored = structs.filter(s => s.key).length;
     const ds = PX.design.enabled() && specs.length ? PX.design.summarize(specs) : null;
+    const todoSpecs = specs.filter(sp => sp.status === 'todo');
+
+    // LTPBR Implementation: what has been built (as-built layer)
+    const impl = structs.length
+      ? '<div class="sum-box b-impl">' + boxHead('LTPBR Implementation', 'As-built structures mapped in the field') +
+        '<div class="pills">' + pill('p-navy', structs.length.toLocaleString(), structs.length === 1 ? 'structure' : 'structures') +
+        (years ? pill('p-river', '', 'Built ' + years) : '') +
+        (photos.length ? pill('p-gold', photos.length.toLocaleString(), photos.length === 1 ? 'photo' : 'photos') : '') +
+        (monitored ? pill('p-meadow', monitored, 'monitored', 'Structures revisited and re-photographed over the years') : '') +
+        (first ? pill('p-soft', '', 'First built ' + U.fmtDate(first)) : '') + '</div>' +
+        '<div class="type-bars">' + types.slice(0, 6).map(([t, n]) =>
+          '<div class="tb"><span>' + U.esc(t) + '</span><div><i style="width:' + Math.max(4, 100 * n / max) + '%;background:' + PX.map.colorFor(t) + '"></i></div><b>' + n + '</b></div>').join('') + '</div></div>'
+      : '';
+
+    // Structure Designs: unbuilt field-fit specs (design layer)
+    const design = ds && ds.todo
+      ? '<div class="sum-box b-design">' + boxHead('Structure Designs', 'LTPBR Structure Unbuilt Specifications') +
+        '<div class="pills">' + pill('p-amber', ds.todo, ds.todo === 1 ? 'spec needs construction' : 'specs need construction') +
+        pill('p-amber-soft', ds.structures.toLocaleString(), ds.structures === 1 ? 'structure' : 'structures') +
+        (ds.posts ? pill('p-soft', '~' + ds.posts.toLocaleString(), 'posts') : '') +
+        (ds.done ? pill('p-meadow', ds.done.toLocaleString(), 'completed') : '') + '</div>' +
+        '<div class="pills">' + PX.design.typesIn(todoSpecs).map(t =>
+          '<span class="pill p-type" style="--c:' + PX.design.colorFor(t) + '"><b>' + todoSpecs.filter(sp => sp.specType === t).length + '</b> ' + U.esc(t) + '</span>').join('') + '</div>' +
+        '<button class="sb-link" data-goto="stats" data-show="needs">See the designs in Build stats →</button></div>'
+      : '';
+
     box.classList.toggle('has-hero', !!img);
     box.innerHTML =
       (img ? '<div class="sum-hero"><img src="' + U.sized(img, 900) + '" alt=""></div>' : '') +
       '<div class="sum-head"><div><small>' + U.esc(state.area ? (state.project || '') : 'Project') + '</small><h2>' + U.esc(state.area || state.project) + '</h2></div>' +
       '<button class="icon-btn" id="sum-clear" title="Clear selection" aria-label="Clear selection">✕</button></div>' +
-      '<div class="sum-kpis"><div><b>' + structs.length + '</b><span>structures</span></div>' +
-      '<div><b>' + (U.yearRange(new Set(structs.map(s => s.year))) || '–') + '</b><span>built</span></div>' +
-      '<div><b>' + photos.length + '</b><span>photos</span></div></div>' +
-      (first ? '<p class="muted small">First structures built: ' + U.fmtDate(first) + '</p>' : '') +
-      (ds && ds.todo ? '<div class="sum-design"><div class="sd-head"><b>Needs construction</b><span>' + ds.todo + ' spec' + (ds.todo === 1 ? '' : 's') +
-        ' · ' + ds.structures + ' structure' + (ds.structures === 1 ? '' : 's') + (ds.posts ? ' · ~' + ds.posts + ' posts' : '') + '</span></div>' +
-        '<p class="muted small">' + ds.done + ' spec' + (ds.done === 1 ? '' : 's') + ' completed to date</p></div>' : '') +
+      impl + design +
       (state.area ? PX.context.detailHtml(state.area) : '') +
-      (types.length ? '<div class="type-bars">' + types.slice(0, 6).map(([t, n]) =>
-        '<div class="tb"><span>' + U.esc(t) + '</span><div><i style="width:' + Math.max(4, 100 * n / max) + '%;background:' + PX.map.colorFor(t) + '"></i></div><b>' + n + '</b></div>').join('') + '</div>' : '') +
       (photos.length ? '<div class="strip">' + photos.slice(0, 8).map((p, i) => '<img loading="lazy" src="' + U.sized(p.url, 240) + '" data-i="' + i + '" alt="">').join('') + '</div>' : '') +
       '<div class="sum-actions">' + (photos.length ? '<button class="btn btn-primary btn-sm" data-goto="photos">All photos</button>' : '') +
-      (structs.length || (ds && ds.todo) ? '<button class="btn btn-sm" data-goto="stats">Build stats</button>' : '') + '</div>';
+      (structs.length ? '<button class="btn btn-sm" data-goto="stats" data-show="">Build stats</button>' : '') + '</div>';
     $('sum-clear').onclick = () => setState({ project: '', area: '' }, { fit: 'home' });
     box.querySelectorAll('.strip img').forEach((im, i) => {
       PX.photos.attachDrag(im, photos[i]);
       im.onclick = () => PX.photos.openLightbox(photos, i);
     });
-    box.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => setState({ view: b.dataset.goto }));
+    box.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => {
+      const patch = { view: b.dataset.goto };
+      if ('show' in b.dataset) patch.show = b.dataset.show;
+      setState(patch);
+    });
   }
 
   // ---------- Views ----------
@@ -187,8 +216,13 @@
 
     if (state.view === 'photos') PX.photos.renderGrid(filterPhotos(structs), selectionLabel());
     if (state.view === 'stats') {
-      PX.stats.render(filterStructures(true), structs, filterPhotos(structs), selectionLabel());
-      if (D.specs) PX.design.renderStats(specs, placeLabel()); else PX.design.hide();
+      // Two panels: as-built build statistics, or structure designs needing construction
+      const needs = !!D.specs && state.show === 'needs';
+      $('stats-switch').hidden = !D.specs;
+      $('stats-switch').querySelectorAll('button').forEach(b => b.classList.toggle('active', (b.dataset.show === 'needs') === needs));
+      $('stats-built').hidden = needs;
+      if (needs) PX.design.renderStats(specs, placeLabel());
+      else { PX.design.hide(); PX.stats.render(filterStructures(true), structs, filterPhotos(structs), selectionLabel()); }
     }
 
     // Zoom to selection when it changes
@@ -213,7 +247,7 @@
     if ('project' in patch && !('area' in patch) && patch.project !== state.project) patch.area = '';
     Object.assign(state, patch);
     // keep project consistent with area
-    if (state.view === 'plan') state.view = 'stats';   // old Build plan links
+    if (state.view === 'plan') { state.view = 'stats'; state.show = 'needs'; }   // old Build plan links
     if (state.area && !state.project) {
       const s = D.structures.find(x => x.area === state.area) || (D.specs || []).find(x => x.area === state.area);
       const f = D.areas.find(x => x.properties.Area_Name === state.area);
@@ -226,7 +260,7 @@
   }
 
   // ---------- URL hash (shareable links) ----------
-  const HASH_KEYS = ['view', 'project', 'area', 'year', 'type'];
+  const HASH_KEYS = ['view', 'project', 'area', 'year', 'type', 'show'];
   let navPush = false, leftMapByTab = false;
   function writeHash() {
     const p = new URLSearchParams();
@@ -239,7 +273,7 @@
   function readHash(reset) {
     const p = new URLSearchParams(location.hash.slice(1));
     HASH_KEYS.forEach(k => { if (p.get(k)) state[k] = p.get(k); else if (reset) state[k] = k === 'view' ? 'map' : ''; });
-    if (state.view === 'plan') state.view = 'stats';   // the Build plan tab became a Build stats section
+    if (state.view === 'plan') { state.view = 'stats'; state.show = 'needs'; }   // the Build plan tab became a Build stats panel
   }
 
   // ---------- Wiring ----------
@@ -252,6 +286,9 @@
     $('f-area').onchange = e => setState({ area: e.target.value });
     $('f-year').onchange = e => setState({ year: e.target.value });
     $('f-type').onchange = e => setState({ type: e.target.value });
+    $('stats-switch').addEventListener('click', e => {
+      const b = e.target.closest('button[data-show]'); if (b) setState({ show: b.dataset.show });
+    });
     $('f-reset').onclick = () => setState({ project: '', area: '', year: '', type: '' }, { fit: 'home' });
     $('area-search').oninput = renderSidebar;
     $('photo-visits').onchange = e => setState({ includeVisits: e.target.checked });
@@ -337,7 +374,6 @@
         });
       } catch (e) { console.warn('[PX] design specs unavailable', e); D.specs = null; }
     }
-    if (state.view === 'plan') state.view = 'stats';   // old Build plan links
     PX.map.setAreas(D.areas);
     $('data-stamp').textContent = 'Live from ArcGIS Online · loaded ' + D.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('loading').hidden = true;

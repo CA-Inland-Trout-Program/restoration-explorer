@@ -39,7 +39,7 @@ js/map.js         Leaflet map: clustered project-area markers (zoomed out), soft
                   points (zoomed in; thresholds in config.mapZoom), area hover cards, legend, popups
 js/photos.js      photo grid, lightbox, downloads (single + zip), drag-to-desktop
 js/stats.js       Chart.js dashboard + area × season table
-js/design.js      Field Fit Structure Specs: load + status, "Needs construction" section of Build stats, CSV/GPX crew downloads
+js/design.js      Field Fit Structure Specs: load + status, Build stats "Structure designs" panel, CSV/GPX crew downloads
 js/context.js     project-area context table (watershed + native fish): sidebar card line and area detail panel
 data/             static reference tables + README (how each was made, how to regenerate)
 tools/            scripts that build the data/ tables
@@ -66,6 +66,8 @@ Script order in `index.html` matters: config → util → data → map → photo
   The map shows "Specs: needs construction" by default; "Specs: completed" is off until turned on in the layer
   control. Specs follow the project/area filters only (their structure types differ from as-built types).
   Rings and charts are coloured by `Spec_Type` (`design.specTypeColors`).
+- Area detail boxes: "LTPBR Implementation" (as-builts), "Structure Designs" / "LTPBR Structure Unbuilt Specifications"
+  (specs), "Project Area Attributes" (watershed + fish). Summary values are coloured pills (`.pill` classes in styles.css).
 - Interface names: HUC8 = "Watershed", HUC12 = "Subwatershed". Sidebar cards show the dominant
   subwatershed + native salmonids; the area detail shows the full watershed and fish context.
 - Never open/re-save the data CSVs in Excel (it turns 12-digit HUC codes into 1.6E+11).
@@ -84,10 +86,11 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 4. Download original saves a renamed JPG; dragging a photo to the desktop saves it (Chrome/Edge).
 5. Photos tab: filters apply; zip enables at ≤ `zipMaxPhotos`.
 6. Build stats: KPIs and four panels render; clicking an area in the table selects it.
-6b. Build stats → Needs construction (when `design.url` is set): KPIs, both charts, area × spec type table, list,
+6b. Build stats → switch to "Structure designs: needs construction" (when `design.url` is set; `#show=needs`): KPIs, both charts, area × spec type table, list,
     CSV and GPX download; spec rings on the map, completed specs off until toggled in the layer control.
 6c. Basemap tiles actually load (tile services do get retired).
-6d. Area cards show subwatershed + salmonids; clicking an area shows "Watershed & native fish".
+6d. Area cards show subwatershed + salmonids; clicking an area shows three pill boxes: LTPBR Implementation,
+    Structure Designs (unbuilt specs) and Project Area Attributes (watershed + native fish).
 7. Mobile width (< 800px): ☰ opens the sidebar, the lightbox stacks vertically.
 8. Copy the URL with a selection, open it in a new tab, and confirm the same view appears.
 
