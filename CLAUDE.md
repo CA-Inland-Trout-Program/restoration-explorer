@@ -30,12 +30,13 @@ See `PLAN.md` for goals, the platform decision and the roadmap. Keep `PLAN.md` c
 ## Layout
 ```
 index.html        page shell (header with TU logo + back button, filter bar, map/photos/stats/plan views, lightbox, about)
-img/              TU_logo_white.svg (header logo)
+img/              TU_logo_white.svg (header logo), TU_lockup_every_river.png (About page; from Nick's square-stacked-right-blue logo)
 css/styles.css    all styles (TU navy/river palette; responsive at 1000px and 800px)
 js/config.js      services, fields, filters, basemaps, symbology, limits
 js/util.js        formatting, file naming, small helpers
 js/data.js        REST queries (paging, attachments via POST), normalization, photo linking
-js/map.js         Leaflet map, area polygons, clustered structure markers, legend, popups
+js/map.js         Leaflet map: clustered project-area markers (zoomed out), soft-edged area polygons + structure
+                  points (zoomed in; thresholds in config.mapZoom), area hover cards, legend, popups
 js/photos.js      photo grid, lightbox, downloads (single + zip), drag-to-desktop
 js/stats.js       Chart.js dashboard + area × season table
 js/design.js      Field Fit Structure Specs: spec vs as-built matching, Build plan view, CSV/GPX crew downloads
@@ -64,13 +65,17 @@ Script order in `index.html` matters: config → util → data → map → photo
 - Interface names: HUC8 = "Watershed", HUC12 = "Subwatershed". Sidebar cards show the dominant
   subwatershed + native salmonids; the area detail shows the full watershed and fish context.
 - Never open/re-save the data CSVs in Excel (it turns 12-digit HUC codes into 1.6E+11).
+- Project areas are approximate extents: draw them with the soft blurred outline (`.px-area` + SVG filter
+  `#px-soft` in index.html), never a crisp line. Many areas are monitoring-only: show structure stats on
+  a card only when structures exist, and don't label areas "planned" (a restoration-status field may come later).
 - Hierarchy: Project_Name → Area_Name (project area / meadow) → Reach_Name. Project_Areas is the
   authority for names.
 
 ## Testing checklist (run after every change)
 Test on the live site after pushing (or open `index.html` locally), and check:
 1. Loads with no console errors; the "Live from ArcGIS Online" stamp appears.
-2. Map: clusters at state scale; clicking an area card or polygon zooms to it and highlights it.
+2. Map: project-area clusters at state scale, structures only when zoomed in; hover card on areas;
+   clicking a card, marker or polygon zooms in, highlights it, and scrolls the sidebar to its details.
 3. Popup → "View photos" opens the lightbox; arrows/keyboard work; "through time" strip appears for key structures.
 4. Download original saves a renamed JPG; dragging a photo to the desktop saves it (Chrome/Edge).
 5. Photos tab: filters apply; zip enables at ≤ `zipMaxPhotos`.

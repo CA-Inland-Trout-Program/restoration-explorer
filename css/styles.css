@@ -141,7 +141,6 @@ main { flex: 1; min-height: 0; position: relative; }
 .tile:hover img { transform: scale(1.03); }
 .tile figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 8px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.7)); font-size: 13px; pointer-events: none; }
 .tile figcaption b { display: block; font-size: 14px; }
-.tile figcaption .chip { position: static; display: inline-block; margin-top: 3px; font-style: normal; font-size: 11px; background: var(--gold); color: var(--navy); padding: 0 5px; border-radius: 3px; font-weight: 700; }
 .tile-dl { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: var(--navy); font-size: 18px; font-weight: 700; opacity: 0; transition: opacity .15s; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .tile:hover .tile-dl, .tile-dl:focus { opacity: 1; }
 @media (hover: none) { .tile-dl { opacity: 1; } }
@@ -331,3 +330,50 @@ body:not([data-view="map"]) #sidebar-toggle { display: none; }
 .code.state { background: #fdf0d5; color: #8a5300; }
 .ctx-note { font-size: 12.5px; color: #5f6f7d; font-style: italic; margin: 6px 0 0; }
 .ctx-src { font-size: 11.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+
+/* ---- Project areas: soft (blurred) outline = approximate extent ---- */
+.px-area { filter: url(#px-soft); }
+.px-legend i.poly.soft { width: 18px; height: 12px; border-radius: 4px; background: rgba(255,255,255,.25); border: 0;
+  box-shadow: 0 0 0 2px #f6f1d8, 0 0 6px 3px #f6f1d8; opacity: .9; }
+.px-legend i.area-pin { width: 13px; height: 13px; background: var(--river); border: 2.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.px-legend .lg-note { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); font-style: italic; }
+
+/* Zoomed-out project-area markers + clusters */
+.px-area-pin { background: none; border: 0; }
+.px-area-pin i { display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--river);
+  border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 1px 6px rgba(0,0,0,.45); transition: transform .15s; }
+.px-area-pin:hover i { transform: scale(1.2); }
+.px-area-pin.sel i { background: #ffd166; border-color: var(--navy); }
+.px-cluster.area { background: rgba(42,127,142,.92); border-color: rgba(255,255,255,.9); }
+.px-cluster.area span { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.px-cluster.area b { font-size: 14px; }
+.px-cluster.area small { font-size: 8.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .9; margin-top: 1px; }
+
+/* Project-area hover card */
+.leaflet-tooltip.px-area-tip { padding: 0; border: 0; border-radius: 10px; overflow: hidden; white-space: normal;
+  width: 250px; background: #fff; box-shadow: 0 6px 22px rgba(12,45,72,.32); color: var(--ink); }
+.leaflet-tooltip.px-area-tip::before { display: none; }
+.tt-img { height: 112px; background: #dfe7ec; }
+.tt-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tt-body { padding: 9px 12px 10px; border-top: 4px solid var(--river); }
+.tt-proj { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--river); }
+.tt-name { font-size: 17px; font-weight: 700; color: var(--navy); line-height: 1.15; margin: 1px 0 6px; }
+.tt-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.tt-chip { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.tt-chip.c-struct { background: var(--navy); color: #fff; }
+.tt-chip.c-years { background: #e3efda; color: #3d6b28; }
+.tt-chip.c-photos { background: #fdf0d5; color: #8a5300; }
+.tt-ws { font-size: 12.5px; color: var(--navy); font-weight: 600; }
+.tt-ws::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); background: #6baed6; }
+.tt-fish { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.tt-cta { margin-top: 8px; font-size: 12px; font-weight: 700; color: #b36b00; }
+
+/* Photo cards: "Monitoring visit" tag sits top-left (download button is top-right) */
+.tile-tag { position: absolute; top: 8px; left: 8px; font-style: normal; font-size: 11px; font-weight: 700;
+  background: var(--gold); color: var(--navy); padding: 2px 8px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.3); pointer-events: none; }
+
+/* About page */
+.about-card { max-width: 620px; padding-top: 26px; }
+.about-logo { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 14px; }
+.about-card h2 { font-size: 22px; line-height: 1.2; margin-bottom: 10px; text-align: center; }

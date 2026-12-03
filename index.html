@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
   <!-- Bump ?v= on every release so browsers fetch fresh CSS/JS (GitHub Pages caches up to 10 min) -->
-  <link rel="stylesheet" href="css/styles.css?v=20261202c">
+  <link rel="stylesheet" href="css/styles.css?v=20261203">
 </head>
 <body data-view="map">
 
@@ -52,7 +52,6 @@
       <div id="area-summary" class="summary" hidden></div>
       <div class="sidebar-tools">
         <input id="area-search" type="search" placeholder="Find a meadow or project…" aria-label="Find a project area">
-        <label class="check"><input type="checkbox" id="show-planned" checked> Show planned areas</label>
       </div>
       <div id="area-list"></div>
     </aside>
@@ -62,7 +61,7 @@
   <!-- PHOTOS -->
   <section id="view-photos" class="view">
     <div class="photo-toolbar">
-      <div><h2>Field photos</h2><p id="photo-count" class="muted"></p></div>
+      <div><h2>LTPBR Structure Photos</h2><p id="photo-count" class="muted"></p></div>
       <div class="photo-controls">
         <label class="check"><input type="checkbox" id="photo-visits" checked> Include monitoring visits</label>
         <select id="photo-sort" aria-label="Sort photos">
@@ -146,14 +145,20 @@
 
 <!-- About -->
 <div id="about" class="modal" hidden>
-  <div class="modal-card">
+  <div class="modal-card about-card" role="dialog" aria-modal="true" aria-labelledby="about-title">
     <button id="about-close" class="icon-btn" aria-label="Close">✕</button>
-    <h2>About the Project Explorer</h2>
+    <img class="about-logo" src="img/TU_lockup_every_river.png" alt="Trout Unlimited: Every River Needs A Champion" width="1100" height="314">
+    <h2 id="about-title">CA Inland Trout Process-Based Restoration Explorer</h2>
     <p>Trout Unlimited and its partners use <b>low-tech process-based restoration (LTPBR)</b>, which means hand-built, wood-and-sod structures such as beaver dam analogs (BDAs) and post-assisted log structures (PALS), to slow water, reconnect incised channels to their floodplains, and rebuild wet meadows that support native trout.</p>
     <p>Every point on this map is a structure that a crew built and mapped in the field. Photos come straight from the field record, and selected structures get <b>monitoring visits</b>: crews return over the years to re-photograph them and show how each site changes.</p>
-    <p class="muted small">Data are read live from Trout Unlimited's ArcGIS Online feature services on each visit. Photos may be downloaded and shared with credit to Trout Unlimited.</p>
+    <p class="muted small">Data are read live from Trout Unlimited's ArcGIS Online feature services on each visit. Project area outlines are approximate. Native fish ranges: CDFW PISCES; watersheds: USGS Watershed Boundary Dataset. Photos may be downloaded and shared with credit to Trout Unlimited.</p>
   </div>
 </div>
+
+<!-- Soft edge for approximate project-area outlines (used by .px-area in styles.css) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="px-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
+</svg>
 
 <div id="loading" class="loading"><div class="spinner"></div><p id="loading-msg">Loading live project data…</p></div>
 
@@ -161,14 +166,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=20261202c"></script>
-<script src="js/util.js?v=20261202c"></script>
-<script src="js/data.js?v=20261202c"></script>
-<script src="js/map.js?v=20261202c"></script>
-<script src="js/photos.js?v=20261202c"></script>
-<script src="js/stats.js?v=20261202c"></script>
-<script src="js/design.js?v=20261202c"></script>
-<script src="js/context.js?v=20261202c"></script>
-<script src="js/app.js?v=20261202c"></script>
+<script src="js/config.js?v=20261203"></script>
+<script src="js/util.js?v=20261203"></script>
+<script src="js/data.js?v=20261203"></script>
+<script src="js/map.js?v=20261203"></script>
+<script src="js/photos.js?v=20261203"></script>
+<script src="js/stats.js?v=20261203"></script>
+<script src="js/design.js?v=20261203"></script>
+<script src="js/context.js?v=20261203"></script>
+<script src="js/app.js?v=20261203"></script>
 </body>
 </html>

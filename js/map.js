@@ -1,8 +1,11 @@
-/* Map: Leaflet + markercluster. Project-area polygons and as-built structure points. */
+/* Map: Leaflet + markercluster.
+ * Zoomed out: one marker per project area (clustered). Zoomed in: soft-edged project area polygons
+ * (approximate extents) and individual as-built structure points. Thresholds live in config.mapZoom. */
 (function () {
   const C = PX.config;
   const U = PX.util;
-  let map, areaLayer, cluster, specLayer, layersCtl, handlers = {};
+  let map, areaLayer, areaMarkers, structLayer, specLayer, layersCtl, handlers = {};
+  const areaMarkerByName = new Map();
   const specMarkers = new Map();
 
   const colorFor = t => C.typeColors[t] || C.typeColors.default;
@@ -23,24 +26,42 @@
       if (i === 0) l.addTo(map);
     });
 
+    // Panes are shown/hidden by zoom (see applyZoom) so each layer appears at the right scale
+    map.createPane('areas'); map.getPane('areas').style.zIndex = 410;
+    map.createPane('structs'); map.getPane('structs').style.zIndex = 450;
+    map.createPane('areaPins'); map.getPane('areaPins').style.zIndex = 640;
+
+    // Project area polygons: soft, blurred outline = approximate extent (SVG filter #px-soft in index.html)
     areaLayer = L.geoJSON(null, {
+      renderer: L.svg({ pane: 'areas', padding: 0.5 }), pane: 'areas',
       style: areaStyle,
       onEachFeature: (f, layer) => {
         const p = f.properties;
-        layer.bindTooltip('<b>' + U.esc(p.Area_Name || '') + '</b><br>' + U.esc(p.Project_Name || ''), { sticky: true, className: 'px-tip' });
+        bindAreaTip(layer, p.Area_Name, true);
         layer.on('click', () => handlers.onAreaClick && handlers.onAreaClick(p.Project_Name, p.Area_Name));
       },
     }).addTo(map);
 
-    cluster = L.markerClusterGroup({
-      disableClusteringAtZoom: 14, maxClusterRadius: 50, showCoverageOnHover: false, chunkedLoading: true,
+    // Zoomed out: one marker per project area, clustered
+    areaMarkers = L.markerClusterGroup({
+      clusterPane: 'areaPins', maxClusterRadius: 45, showCoverageOnHover: false, spiderfyOnMaxZoom: false,
       iconCreateFunction: c => {
         const n = c.getChildCount();
-        const sz = n < 25 ? 34 : n < 150 ? 42 : 52;
-        return L.divIcon({ html: '<span>' + n + '</span>', className: 'px-cluster', iconSize: [sz, sz] });
+        const sz = n < 5 ? 38 : n < 15 ? 46 : 54;
+        return L.divIcon({ html: '<span><b>' + n + '</b><small>areas</small></span>', className: 'px-cluster area', iconSize: [sz, sz] });
       },
+    }).addTo(map);
+    areaMarkers.on('clustermouseover', e => {
+      const n = e.layer.getChildCount();
+      e.layer.bindTooltip(n + ' project areas · click to zoom in', { className: 'px-tip', direction: 'top', offset: [0, -16] }).openTooltip();
     });
-    map.addLayer(cluster);
+
+    // Zoomed in: individual structures (canvas = fast for thousands of points; no grouping)
+    structLayer = L.layerGroup().addTo(map);
+    structRenderer = L.canvas({ pane: 'structs', padding: 0.3 });
+
+    map.on('zoomend', applyZoom);
+    applyZoom();
 
     // Design specs: their own pane above the as-builts so rings stay clickable
     map.createPane('specs'); map.getPane('specs').style.zIndex = 620;
@@ -54,7 +75,7 @@
       },
     });
 
-    layersCtl = L.control.layers(bases, { 'Project areas': areaLayer, 'As-built structures': cluster }, { position: 'topright' }).addTo(map);
+    layersCtl = L.control.layers(bases, { 'Project areas': areaLayer, 'Project area markers': areaMarkers, 'As-built structures': structLayer }, { position: 'topright' }).addTo(map);
     addLegend();
 
     // Popup buttons (event delegation)
@@ -68,30 +89,83 @@
     });
   }
 
-  let selArea = null, selProject = null, builtAreas = new Set();
+  let selArea = null, selProject = null, structRenderer;
+
+  function applyZoom() {
+    const z = map.getZoom(), Z = C.mapZoom;
+    map.getPane('structs').style.display = z >= Z.structuresMin ? '' : 'none';
+    map.getPane('areas').style.display = z >= Z.polygonsMin ? '' : 'none';
+    map.getPane('areaPins').style.display = z <= Z.areaMarkersMax ? '' : 'none';
+    document.body.classList.toggle('map-zoomed-out', z < Z.structuresMin);
+  }
+
   function areaStyle(f) {
     const p = f.properties;
-    const built = builtAreas.has(p.Area_Name);
     const isSel = selArea && p.Area_Name === selArea;
     const inProj = selProject && p.Project_Name === selProject;
     return {
-      color: isSel ? '#ffd166' : inProj ? '#ffffff' : built ? '#f4f1de' : '#c9d6df',
-      weight: isSel ? 3.5 : inProj ? 2.5 : 1.8,
-      dashArray: built ? null : '5 5',
+      className: 'px-area',
+      color: isSel ? '#ffd166' : inProj ? '#fff8dc' : '#f6f1d8',
+      weight: isSel ? 11 : inProj ? 9 : 7,
+      opacity: isSel ? 0.95 : 0.8,
       fillColor: isSel ? '#ffd166' : '#ffffff',
-      fillOpacity: isSel ? 0.08 : 0.04,
+      fillOpacity: isSel ? 0.16 : 0.08,
     };
   }
 
-  function setAreas(features, built) {
-    builtAreas = built;
+  // Rich hover card for a project area (polygon or zoomed-out marker)
+  function bindAreaTip(layer, area, sticky) {
+    layer.bindTooltip(() => areaTipHtml(area), {
+      sticky, direction: 'top', offset: sticky ? [0, -14] : [0, -16], opacity: 1, className: 'px-area-tip',
+    });
+  }
+  function areaTipHtml(area) {
+    const i = handlers.areaInfo ? handlers.areaInfo(area) : null;
+    if (!i) return '<b>' + U.esc(area) + '</b>';
+    const chips = i.structures
+      ? '<span class="tt-chip c-struct">' + i.structures.toLocaleString() + ' structures</span>' +
+        (i.years ? '<span class="tt-chip c-years">' + U.esc(i.years) + '</span>' : '') +
+        (i.photos ? '<span class="tt-chip c-photos">' + i.photos.toLocaleString() + ' photos</span>' : '')
+      : '';
+    return '<div class="tt">' +
+      (i.img ? '<div class="tt-img"><img src="' + U.sized(i.img, 480) + '" alt=""></div>' : '') +
+      '<div class="tt-body"><div class="tt-proj">' + U.esc(i.project || '') + '</div>' +
+      '<div class="tt-name">' + U.esc(area) + '</div>' +
+      (chips ? '<div class="tt-chips">' + chips + '</div>' : '') +
+      (i.subwatershed ? '<div class="tt-ws">' + U.esc(i.subwatershed) + '</div>' : '') +
+      (i.salmonids && i.salmonids.length ? '<div class="tt-fish">' + i.salmonids.map(n => '<i class="fish-pill">' + U.esc(n) + '</i>').join('') + '</div>' : '') +
+      '<div class="tt-cta">Click for more information →</div></div></div>';
+  }
+
+  const pinIcon = sel => L.divIcon({ className: 'px-area-pin' + (sel ? ' sel' : ''), iconSize: [22, 22], html: '<i></i>' });
+
+  function setAreas(features) {
     areaLayer.clearLayers();
     areaLayer.addData({ type: 'FeatureCollection', features });
+    areaMarkers.clearLayers(); areaMarkerByName.clear();
+    const pins = [];
+    areaLayer.eachLayer(l => {
+      const p = l.feature.properties;
+      if (areaMarkerByName.has(p.Area_Name)) return;   // duplicate polygons share one marker
+      const m = L.marker(l.getBounds().getCenter(), {
+        pane: 'areaPins',
+        icon: pinIcon(false),
+        title: '', keyboard: true, alt: p.Area_Name,
+      });
+      bindAreaTip(m, p.Area_Name, false);
+      m.on('click', () => handlers.onAreaClick && handlers.onAreaClick(p.Project_Name, p.Area_Name));
+      areaMarkerByName.set(p.Area_Name, m); pins.push(m);
+    });
+    areaMarkers.addLayers(pins);
   }
 
   function highlight(project, area) {
     selProject = project; selArea = area;
     areaLayer.setStyle(areaStyle);
+    areaMarkerByName.forEach((m, name) => {
+      const sel = name === area;
+      if (m._pxSel !== sel) { m._pxSel = sel; m.setIcon(pinIcon(sel)); }   // works even while inside a cluster
+    });
   }
 
   function popupHtml(s) {
@@ -111,16 +185,16 @@
   }
 
   function setStructures(list) {
-    cluster.clearLayers();
-    const markers = list.map(s => {
+    structLayer.clearLayers();
+    list.forEach(s => {
       const m = L.circleMarker([s.lat, s.lng], {
-        radius: s.key ? 8 : 6, color: s.key ? '#0c2d48' : '#ffffff', weight: s.key ? 2.5 : 1.5,
+        renderer: structRenderer, pane: 'structs',
+        radius: s.key ? 7 : 5.5, color: s.key ? '#0c2d48' : '#ffffff', weight: s.key ? 2.5 : 1.5,
         fillColor: colorFor(s.type), fillOpacity: 0.95,
       });
       m.bindPopup(() => popupHtml(s), { maxWidth: 300, minWidth: 260, className: 'px-popup' });
-      return m;
+      structLayer.addLayer(m);
     });
-    cluster.addLayers(markers);
   }
 
   // ---------- Design specs ----------
@@ -199,8 +273,9 @@
         '<div><i class="key"></i>Structure with monitoring visits</div>' +
         '<div class="lg-spec"><i class="ring"></i>Design spec, to build</div>' +
         '<div class="lg-spec"><i class="ring filled"></i>Design spec, built</div>' +
-        '<div><i class="poly built"></i>Project area (built)</div>' +
-        '<div><i class="poly planned"></i>Project area (planned / no structures yet)</div></div>';
+        '<div><i class="area-pin"></i>Project area (zoomed out)</div>' +
+        '<div><i class="poly soft"></i>Project area, approximate extent</div>' +
+        '<p class="lg-note">Structures appear as you zoom in.</p></div>';
       L.DomEvent.disableClickPropagation(d);
       d.querySelector('.legend-toggle').onclick = () => d.classList.toggle('collapsed');
       d.classList.add('collapsed');

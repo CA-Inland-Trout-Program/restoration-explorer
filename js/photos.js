@@ -72,7 +72,7 @@
     fig.innerHTML =
       '<img loading="lazy" decoding="async" alt="' + U.esc(p.s.type + ' at ' + p.s.area) + '" src="' + U.sized(p.url, 480) + '" srcset="' + U.sized(p.url, 480) + ' 1x, ' + U.sized(p.url, 960) + ' 2x">' +
       '<figcaption><b>' + U.esc(p.s.area) + '</b><span>' + U.esc(p.s.type) + ' · ' + U.fmtDate(p.date, p.s.year) + '</span>' +
-      (p.kind !== 'As-built' ? '<em class="chip">Monitoring visit</em>' : '') + '</figcaption>' +
+      '</figcaption>' + (p.kind !== 'As-built' ? '<em class="tile-tag">Monitoring visit</em>' : '') +
       '<button class="tile-dl" title="Download original" aria-label="Download original">⤓</button>';
     const img = fig.querySelector('img');
     attachDrag(img, p);

@@ -45,6 +45,13 @@ window.PX = window.PX || {};
     excludeStructureTypes: ['Yes'],          // invalid domain value (QAQC item)
     showUnassignedStructures: false,         // structures with no Area_Name (2026 QAQC backlog)
 
+    // Map scale behaviour: zoomed out = clustered project-area markers; zoomed in = soft polygons + structures
+    mapZoom: {
+      areaMarkersMax: 11,   // project-area markers at this zoom and below
+      polygonsMin: 10,      // project-area polygons from this zoom
+      structuresMin: 12,    // individual structure points from this zoom
+    },
+
     // Default map view (California inland trout range)
     initialView: { center: [37.3, -119.6], zoom: 6 },
 

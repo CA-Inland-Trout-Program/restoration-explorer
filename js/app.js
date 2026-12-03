@@ -1,7 +1,7 @@
 /* App controller: shared filter state, sidebar, view tabs, URL hash. */
 (function () {
   const U = PX.util;
-  const state = { view: 'map', project: '', area: '', year: '', type: '', showPlanned: true, includeVisits: true, sort: 'new' };
+  const state = { view: 'map', project: '', area: '', year: '', type: '', includeVisits: true, sort: 'new' };
   let D = null;           // loaded data
   let lastFit = '';
 
@@ -84,15 +84,15 @@
     const photos = r.structs.reduce((n, s) => n + s.photos.length, 0);
     const yrs = U.yearRange(new Set(r.structs.map(s => s.year)));
     const built = r.specs.filter(sp => sp.built).length;
-    const planned = !r.structs.length && !r.specs.length;
+    // Structure stats only when restoration structures are mapped here; many areas are monitoring-only
     const sub = r.structs.length
       ? r.structs.length + ' structures' + (yrs ? ' · ' + yrs : '') + (photos ? ' · ' + photos + ' photos' : '')
-      : r.specs.length ? 'Design ready · not yet built' : 'Planned · no structures mapped yet';
-    return '<button class="area-card' + (state.area === r.area ? ' active' : '') + (planned ? ' planned' : '') + (img ? '' : ' no-img') +
+      : '';
+    return '<button class="area-card' + (state.area === r.area ? ' active' : '') + (img ? '' : ' no-img') +
       '" data-project="' + U.esc(r.project || 'Other') + '" data-area="' + U.esc(r.area) + '">' +
       '<span class="ac-img">' + (img ? '<img loading="lazy" decoding="async" alt="" src="' + U.sized(img, 480) + '" srcset="' + U.sized(img, 480) + ' 1x, ' + U.sized(img, 900) + ' 2x">' : '') +
       '<span class="ac-name">' + U.esc(r.area) + '</span></span>' +
-      '<span class="ac-body"><span class="area-sub">' + sub + '</span>' + PX.context.cardHtml(r.area) +
+      '<span class="ac-body">' + (sub ? '<span class="area-sub">' + sub + '</span>' : '') + PX.context.cardHtml(r.area) +
       (r.specs.length ? '<span class="ac-prog">' + PX.design.bar(built, r.specs.length) + '<small>' + built + ' / ' + r.specs.length + ' built</small></span>' : '') +
       '</span></button>';
   }
@@ -107,7 +107,7 @@
     idx.forEach(r => {
       if (state.project && r.project !== state.project) return;
       const hasWork = r.structs.length || r.specs.length;
-      if (!hasWork && (!state.showPlanned || state.year || state.type)) return;
+      if (!hasWork && (state.year || state.type)) return;
       const k = r.project || 'Other';
       if (q && !r.area.toLowerCase().includes(q) && !k.toLowerCase().includes(q)) return;
       if (!groups.has(k)) groups.set(k, []);
@@ -200,8 +200,13 @@
     writeHash();
   }
 
+  function revealDetails() {
+    const sb = $('sidebar');
+    if (sb) sb.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function setState(patch, opts) {
-    const prevView = state.view;
+    const prevView = state.view, prevArea = state.area, prevProject = state.project;
     if ('project' in patch && !('area' in patch) && patch.project !== state.project) patch.area = '';
     Object.assign(state, patch);
     // keep project consistent with area
@@ -214,6 +219,7 @@
     // A view change adds a history entry, so the browser / phone back button returns to the map
     if (state.view !== prevView) { navPush = true; leftMapByTab = prevView === 'map'; }
     render(opts);
+    if ((state.area && state.area !== prevArea) || (state.project && !state.area && state.project !== prevProject)) revealDetails();
   }
 
   // ---------- URL hash (shareable links) ----------
@@ -244,7 +250,6 @@
     $('f-type').onchange = e => setState({ type: e.target.value });
     $('f-reset').onclick = () => setState({ project: '', area: '', year: '', type: '' }, { fit: 'home' });
     $('area-search').oninput = renderSidebar;
-    $('show-planned').onchange = e => setState({ showPlanned: e.target.checked });
     $('photo-visits').onchange = e => setState({ includeVisits: e.target.checked });
     $('photo-sort').onchange = e => setState({ sort: e.target.value });
     $('photo-zip').onclick = e => {
@@ -269,9 +274,35 @@
     window.addEventListener('resize', () => { PX.stats.resize(); });
   }
 
+  // Summary used by the map hover cards (all structures, ignoring filters)
+  const infoCache = new Map();
+  function areaInfo(area) {
+    if (!D) return null;
+    if (infoCache.has(area)) return infoCache.get(area);
+    const ss = D.structures.filter(s => s.area === area);
+    const f = D.areas.find(x => x.properties.Area_Name === area);
+    const ctx = PX.context.get(area);
+    const info = {
+      project: (f && f.properties.Project_Name) || (ss[0] && ss[0].project) || '',
+      structures: ss.length,
+      years: U.yearRange(new Set(ss.map(s => s.year))),
+      photos: ss.reduce((n, s) => n + s.photos.length, 0),
+      img: D.areaImages && D.areaImages.get(area),
+      subwatershed: ctx && ctx.subwatersheds[0] ? ctx.subwatersheds[0].name : '',
+      salmonids: ctx ? ctx.salmonids : [],
+    };
+    infoCache.set(area, info);
+    return info;
+  }
+
   async function start() {
     PX.map.init({
-      onAreaClick: (project, area) => { if (area !== state.area) setState({ project, area }); },
+      areaInfo,
+      onAreaClick: (project, area) => {
+        if (area !== state.area) setState({ project, area });
+        else revealDetails();
+        if (window.innerWidth < 800) document.body.classList.add('sidebar-open');   // phones: show the details
+      },
       onOpenStructurePhotos: oid => {
         const s = D.structures.find(x => x.oid === oid);
         if (s && s.photos.length) PX.photos.openLightbox(s.photos, 0);
@@ -304,8 +335,7 @@
       } catch (e) { console.warn('[PX] design specs unavailable', e); D.specs = null; }
     }
     if (state.view === 'plan' && !D.specs) state.view = 'map';
-    const built = new Set(D.structures.map(s => s.area));
-    PX.map.setAreas(D.areas, built);
+    PX.map.setAreas(D.areas);
     $('data-stamp').textContent = 'Live from ArcGIS Online · loaded ' + D.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('loading').hidden = true;
     lastFit = '';
