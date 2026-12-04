@@ -43,6 +43,7 @@ inside the same app structure (3D, Esri vector basemaps, smart mapping) without 
 | As-built structures + photos | `CAIT_As_Built_Structures_2_view/FeatureServer/0` | 2,095 / 1,565 photos |
 | Key structure visits + photos | `CAIT_As_Built_Structures_2_view/FeatureServer/1` | 391 / 412 photos |
 | Field Fit Structure Specs (added 20261203) | `CAIT_Field_Fit_Structure_Specs_view/FeatureServer/0` | 550 needing construction / 779 completed |
+| Structure treatment distance (added 20261204) | `CAIT_Structure_Treatment_Distance_Public_view/FeatureServer/0` | 122 lines / 23.41 mi new channel treated (2020–2026) |
 
 ## Before going public: data and settings checks
 Found while building the prototype (20261109). The site hides the first three with config filters,
@@ -73,6 +74,10 @@ photos, build stats.
 - **Photo Points** (repeat photography): pairs naturally with "through time"; before/after slider.
 - Headcuts, Reach lines, Project complexes, Observation points.
 - Monitoring summaries: stream temperature, NDVI/greenness trends, as data products mature.
+
+**Miles of LTPBR treatment (added 20261204).** Linear miles of NEW channel treated by LTPBR structures each season
+(maintenance excluded, so seasons sum): Build stats KPI, area × season miles table with CSV download, and a miles pill in
+the area's LTPBR Implementation box. Next: draw the treatment lines on the map; a miles-per-season chart.
 
 **Native trout (added 20261203).** Sidebar "Native trout" tab: cards and short reports for California's 11 Heritage Trout
 (status, SOS II score, size, CA range) linked to the project areas where PISCES maps each fish. Next: confirm expert

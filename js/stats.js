@@ -11,7 +11,7 @@
     return years.map((_, i) => stops[Math.round(i * (stops.length - 1) / Math.max(1, years.length - 1))]);
   }
 
-  function kpis(list, photos) {
+  function kpis(list, photos, miles) {
     const areas = new Set(list.map(s => s.area));
     const years = new Set(list.map(s => s.year).filter(Boolean));
     const projects = new Set(list.map(s => s.project).filter(Boolean));
@@ -20,6 +20,7 @@
     const card = (n, label, sub) => '<div class="kpi"><b>' + n + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     el.innerHTML =
       card(list.length.toLocaleString(), 'structures built', '') +
+      (miles ? PX.treatment.kpiHtml(miles.list, miles.typeFiltered) : '') +
       card(areas.size, 'project areas treated', projects.size + ' project' + (projects.size === 1 ? '' : 's')) +
       card(years.size, 'build seasons', U.yearRange(years)) +
       card(keyN, 'monitored structures', 'revisited and re-photographed') +
@@ -37,12 +38,15 @@
       tooltip: { mode: 'index', intersect: false } },
   };
 
-  function render(listNoYear, listAll, photos, selection) {
+  // miles (optional): { list: treatment lines for the selection (year filter applied), all: same ignoring
+  // the year filter, typeFiltered }. Treatment lines have no structure type, so the type filter never applies.
+  function render(listNoYear, listAll, photos, selection, miles) {
     if (!window.Chart) return;
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
     Chart.defaults.color = '#33414e';
 
-    kpis(listAll, photos);
+    kpis(listAll, photos, miles);
+    PX.treatment.renderTable(miles ? miles.all : [], selection);
     document.getElementById('stats-scope').textContent = selection;
 
     const years = [...new Set(listNoYear.map(s => s.year).filter(Boolean))].sort();

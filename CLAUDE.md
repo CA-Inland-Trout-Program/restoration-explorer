@@ -40,6 +40,7 @@ js/map.js         Leaflet map: clustered project-area markers (zoomed out), soft
                   points (zoomed in; thresholds in config.mapZoom), area hover cards, legend, popups
 js/photos.js      photo grid, lightbox, downloads (single + zip), drag-to-desktop
 js/stats.js       Chart.js dashboard + area × season table
+js/treatment.js   LTPBR treatment distance: miles of new channel treated (Build stats KPI, area × season miles table + CSV, area pill)
 js/design.js      Field Fit Structure Specs: load + status, Build stats "Structure designs" panel, CSV/GPX crew downloads
 js/context.js     project-area context table (watershed + native fish): sidebar card line and area detail panel
 js/species_data.js content for California's 11 Heritage Trout (names, status, SOS II score, size, range, PISCES names, alsoAreas)
@@ -49,7 +50,7 @@ tools/            scripts that build the data/ tables
 js/app.js         shared filter state, sidebar, tabs, URL hash, startup
 PLAN.md           platform plan and roadmap
 ```
-Script order in `index.html` matters: config → util → data → map → photos → stats → design → context → species_data → species → app.
+Script order in `index.html` matters: config → util → data → map → photos → stats → treatment → design → context → species_data → species → app.
 
 ## Conventions
 - Data and script files use underscores; dates in file names are 8-digit `YYYYMMDD`, no separators.
@@ -69,6 +70,10 @@ Script order in `index.html` matters: config → util → data → map → photo
   The map shows "Specs: needs construction" by default; "Specs: completed" is off until turned on in the layer
   control. Specs follow the project/area filters only (their structure types differ from as-built types).
   Rings and charts are coloured by `Spec_Type` (`design.specTypeColors`).
+- Treatment distance: `config.treatment.url` is the public VIEW `CAIT_Structure_Treatment_Distance_Public_view`.
+  Each line is NEW channel treated in `Year_First_Implemented` (maintenance is never in the layer), so miles sum
+  across seasons. Use `Length_Miles` (fallback `Length_Kilometer`); never `Shape__Length` (Web Mercator, ~25% long).
+  Miles follow project/area/year filters, never the structure-type filter. Interface wording: "miles of LTPBR treatment".
 - Area detail boxes: "LTPBR Implementation" (as-builts), "Structure Designs" / "LTPBR Structure Unbuilt Specifications"
   (specs), "Project Area Attributes" (watershed + fish). Summary values are coloured pills (`.pill` classes in styles.css).
 - Interface names: HUC8 = "Watershed", HUC12 = "Subwatershed". Sidebar cards show the dominant
@@ -95,6 +100,8 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 4. Download original saves a renamed JPG; dragging a photo to the desktop saves it (Chrome/Edge).
 5. Photos tab: filters apply; zip enables at ≤ `zipMaxPhotos`.
 6. Build stats: KPIs and four panels render; clicking an area in the table selects it.
+6a. Build stats → "miles of LTPBR treatment" KPI matches the miles table total; the miles table renders, area links
+    select the area, Download CSV saves `CAIT_LTPBR_Treatment_Miles_..._YYYYMMDD.csv`; an area's details show a miles pill.
 6b. Build stats → switch to "Structure designs: needs construction" (when `design.url` is set; `#show=needs`): KPIs, both charts, area × spec type table, list,
     CSV and GPX download; spec rings on the map, completed specs off until toggled in the layer control.
 6c. Basemap tiles actually load (tile services do get retired).

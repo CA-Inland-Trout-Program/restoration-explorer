@@ -236,6 +236,11 @@ main { flex: 1; min-height: 0; position: relative; }
 .big-prog span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: var(--navy); }
 .kpi.k-built { border-top-color: var(--meadow); }
 .kpi.k-todo { border-top-color: #e09f3e; }
+.kpi.k-miles { border-top-color: #1f78b4; }
+.p-miles { background: #dbe9f6; color: #174f7c; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.card-head h3 { margin-right: auto; }
+.card-note { margin: 4px 0 10px; font-size: 13px; }
 
 /* Needs construction section (Build stats view) */
 .needs-title { font-size: 20px; }

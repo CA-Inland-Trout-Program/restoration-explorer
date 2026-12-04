@@ -141,6 +141,24 @@ window.PX = window.PX || {};
       },
     },
 
+    // ---- LTPBR treatment distance: linear channel newly treated by LTPBR structures each season
+    // CAIT_Structure_Treatment_Distance_Public_view (item 573a0b43e7f2476b85cbb42800cbedc4): PUBLIC,
+    // query-only VIEW. One line per stretch of NEW channel treated, by Year_First_Implemented; maintenance
+    // of already-treated channel is not included, so miles sum across years. Length comes from
+    // Length_Miles (true ground length); Shape__Length is Web Mercator and ~25% too long, never use it.
+    // Leave url empty to hide the miles KPI, table and pills.
+    treatment: {
+      url: REST + 'CAIT_Structure_Treatment_Distance_Public_view/FeatureServer/0',
+      fields: {
+        oid: 'OBJECTID',
+        project: 'Project_Name',
+        area: 'Area_Name',
+        year: 'Year_First_Implemented',
+        miles: 'Length_Miles',
+        km: 'Length_Kilometer',        // fallback when Length_Miles is blank
+      },
+    },
+
     // Key_Structure coded value marking a structure chosen for monitoring visits (AGOL field name)
     keyStructureCode: 'Key Structure',
 

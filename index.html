@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
   <!-- Bump ?v= on every release so browsers fetch fresh CSS/JS (GitHub Pages caches up to 10 min) -->
-  <link rel="stylesheet" href="css/styles.css?v=20261203f">
+  <link rel="stylesheet" href="css/styles.css?v=20261204">
 </head>
 <body data-view="map">
 
@@ -104,6 +104,12 @@
       <div class="card"><h3>Cumulative structures over time</h3><div class="chart-box"><canvas id="chart-cum"></canvas></div></div>
       <div class="card wide"><h3>Each project area, by build season</h3><div id="chart-areas-wrap" class="chart-box"><canvas id="chart-areas"></canvas></div></div>
       <div class="card wide"><h3>Structures by project area and season</h3><div class="table-wrap"><table id="stats-table" class="stats-table"></table></div></div>
+      <div class="card wide" id="miles-card" hidden>
+        <div class="card-head"><h3>Miles of new LTPBR treatment by project area and season</h3>
+          <button type="button" id="miles-csv" class="btn btn-sm">Download CSV</button></div>
+        <p class="muted card-note">Linear miles of channel newly treated with LTPBR structures, by the season treatment began. Maintenance and rebuilds of channel already treated are not counted again, so seasons add up to the total.</p>
+        <div class="table-wrap"><table id="miles-table" class="stats-table"></table></div>
+      </div>
     </div>
     </div>
 
@@ -182,16 +188,17 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/config.js?v=20261203f"></script>
-<script src="js/util.js?v=20261203f"></script>
-<script src="js/data.js?v=20261203f"></script>
-<script src="js/map.js?v=20261203f"></script>
-<script src="js/photos.js?v=20261203f"></script>
-<script src="js/stats.js?v=20261203f"></script>
-<script src="js/design.js?v=20261203f"></script>
-<script src="js/context.js?v=20261203f"></script>
-<script src="js/species_data.js?v=20261203f"></script>
-<script src="js/species.js?v=20261203f"></script>
-<script src="js/app.js?v=20261203f"></script>
+<script src="js/config.js?v=20261204"></script>
+<script src="js/util.js?v=20261204"></script>
+<script src="js/data.js?v=20261204"></script>
+<script src="js/map.js?v=20261204"></script>
+<script src="js/photos.js?v=20261204"></script>
+<script src="js/stats.js?v=20261204"></script>
+<script src="js/treatment.js?v=20261204"></script>
+<script src="js/design.js?v=20261204"></script>
+<script src="js/context.js?v=20261204"></script>
+<script src="js/species_data.js?v=20261204"></script>
+<script src="js/species.js?v=20261204"></script>
+<script src="js/app.js?v=20261204"></script>
 </body>
 </html>

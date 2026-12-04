@@ -23,6 +23,14 @@
       (!state.area || sp.area === state.area));
   }
 
+  // Treatment lines follow project / area / year (they have no structure type)
+  function filterTreatments(ignoreYear) {
+    return (D.treatments || []).filter(r =>
+      (!state.project || r.project === state.project) &&
+      (!state.area || r.area === state.area) &&
+      (ignoreYear || !state.year || r.year === state.year));
+  }
+
   function filterPhotos(structs) {
     const set = new Set(structs);
     let list = D.photos.filter(p => set.has(p.s) && (state.includeVisits || p.kind === 'As-built'));
@@ -146,11 +154,13 @@
     const monitored = structs.filter(s => s.key).length;
     const ds = PX.design.enabled() && specs.length ? PX.design.summarize(specs) : null;
     const todoSpecs = specs.filter(sp => sp.status === 'todo');
+    const treatedMi = D.treatments ? PX.treatment.sum(filterTreatments(true)) : 0;
 
     // LTPBR Implementation: what has been built (as-built layer)
     const impl = structs.length
       ? '<div class="sum-box b-impl">' + boxHead('LTPBR Implementation', 'As-built structures mapped in the field') +
         '<div class="pills">' + pill('p-navy', structs.length.toLocaleString(), structs.length === 1 ? 'structure' : 'structures') +
+        (treatedMi ? pill('p-miles', PX.treatment.fmt(treatedMi), 'miles treated', 'Linear miles of new channel treated with LTPBR structures (all seasons; excludes maintenance)') : '') +
         (years ? pill('p-river', '', 'Built ' + years) : '') +
         (photos.length ? pill('p-gold', photos.length.toLocaleString(), photos.length === 1 ? 'photo' : 'photos') : '') +
         (monitored ? pill('p-meadow', monitored, 'monitored', 'Structures revisited and re-photographed over the years') : '') +
@@ -248,7 +258,11 @@
       $('stats-switch').querySelectorAll('button').forEach(b => b.classList.toggle('active', (b.dataset.show === 'needs') === needs));
       $('stats-built').hidden = needs;
       if (needs) PX.design.renderStats(specs, placeLabel());
-      else { PX.design.hide(); PX.stats.render(filterStructures(true), structs, filterPhotos(structs), selectionLabel()); }
+      else {
+        PX.design.hide();
+        const miles = D.treatments ? { list: filterTreatments(false), all: filterTreatments(true), typeFiltered: !!state.type } : null;
+        PX.stats.render(filterStructures(true), structs, filterPhotos(structs), selectionLabel(), miles);
+      }
     }
 
     // Zoom to selection when it changes
@@ -349,10 +363,10 @@
       else if (b.classList.contains('proj-head')) setState({ project: state.project === b.dataset.project && !state.area ? '' : b.dataset.project, area: '' }, state.project === b.dataset.project && !state.area ? { fit: 'home' } : {});
       if (window.innerWidth < 800) document.body.classList.remove('sidebar-open');
     });
-    $('stats-table').addEventListener('click', e => {
+    ['stats-table', 'miles-table'].forEach(id => $(id).addEventListener('click', e => {
       const a = e.target.closest('a[data-area]');
       if (a) { e.preventDefault(); setState({ area: a.dataset.area, project: '' }); }
-    });
+    }));
     $('sidebar-toggle').onclick = () => document.body.classList.toggle('sidebar-open');
     // Sidebar tabs and the Native trout tab
     $('side-tabs').addEventListener('click', e => {
@@ -438,6 +452,17 @@
           onZoom: oid => { setState({ view: 'map' }); PX.map.focusSpec(oid); },
         });
       } catch (e) { console.warn('[PX] design specs unavailable', e); D.specs = null; }
+    }
+    D.treatments = null;
+    if (PX.treatment.enabled()) {
+      try {
+        $('loading-msg').textContent = 'Loading treatment distances…';
+        D.treatments = await PX.treatment.load();
+        PX.treatment.init();
+        const known = new Set(D.areas.map(f => f.properties.Area_Name));
+        const odd = [...new Set(D.treatments.map(r => r.area))].filter(a => !known.has(a));
+        if (odd.length) console.warn('[PX] treatment distance: Area_Name not in Project Areas (QAQC): ' + odd.join(', '));
+      } catch (e) { console.warn('[PX] treatment distances unavailable', e); D.treatments = null; }
     }
     PX.map.setAreas(D.areas);
     $('data-stamp').textContent = 'Live from ArcGIS Online · loaded ' + D.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
