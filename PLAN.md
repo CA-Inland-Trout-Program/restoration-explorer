@@ -66,7 +66,7 @@ photos, build stats.
 
 **Phase 2, polish and publish.**
 - GitHub repo `nick4rivers/ca-inland-trout-restoration-explorer` (created 20261109), GitHub Pages at
-  https://nick4rivers.github.io/ca-inland-trout-restoration-explorer/ ; optional custom subdomain later.
+  https://ca-inland-trout-program.github.io/restoration-explorer/ ; optional custom subdomain later.
 - TU logo and partner logos, About content, photo-credit language, funder acknowledgements.
 - Apply the data/settings checks above; a privacy-friendly visit counter if wanted.
 

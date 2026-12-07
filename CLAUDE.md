@@ -117,7 +117,7 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 
 ## Deploy
 Repo: https://github.com/nick4rivers/ca-inland-trout-restoration-explorer
-Live site: https://nick4rivers.github.io/ca-inland-trout-restoration-explorer/
+Live site: https://ca-inland-trout-program.github.io/restoration-explorer/
 GitHub Pages deploys from the `main` branch root on every push. Commit and push only when Nick asks.
 Nick commits and pushes from GitHub Desktop on his Mac (the Claude Team account has no GitHub connector);
 Claude edits the clone in his connected folder.
