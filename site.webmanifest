@@ -1,0 +1,13 @@
+{
+  "name": "CA Inland Trout Project Explorer",
+  "short_name": "Trout Explorer",
+  "description": "Trout Unlimited's low-tech process-based restoration projects in California's mountain meadows.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c2d48",
+  "theme_color": "#0c2d48",
+  "icons": [
+    { "src": "img/icons/favicon_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icons/favicon_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

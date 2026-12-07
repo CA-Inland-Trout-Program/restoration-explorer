@@ -31,6 +31,8 @@ See `PLAN.md` for goals, the platform decision and the roadmap. Keep `PLAN.md` c
 ```
 index.html        page shell (header with TU logo + back button, filter bar, map/photos/stats views, lightbox, about)
 img/              TU_logo_white.svg (header logo), TU_lockup_every_river.png (About page; from Nick's square-stacked-right-blue logo)
+img/icons/        favicons (light + _dark variants), apple_touch_icon; site.webmanifest points at the 192/512 PNGs
+img/social_preview.png  1200x630 link-preview image (og:image, absolute URL in index.html)
 img/fish/         native trout artwork (transparent WebP, 1000 px wide, cropped from Nick's PNGs; Lahontan has Stream + Lake forms)
 css/styles.css    all styles (TU navy/river palette; responsive at 1000px and 800px)
 js/config.js      services, fields, filters, basemaps, symbology, limits
