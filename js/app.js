@@ -1,9 +1,10 @@
 /* App controller: shared filter state, sidebar, view tabs, URL hash. */
 (function () {
   const U = PX.util;
-  const state = { view: 'map', project: '', area: '', year: '', type: '', show: '', includeVisits: true, sort: 'new', side: 'areas', fish: '' };  // show: '' = as-built stats, 'needs' = structure designs; side: sidebar tab ('areas' | 'fish'); fish: species id (js/species_data.js)
+  const state = { view: 'map', project: '', area: '', year: '', type: '', show: '', includeVisits: true, sort: 'new', side: 'areas', fish: '', pp: '', ppMap: false };  // show: '' = as-built stats, 'needs' = structure designs; side: sidebar tab ('areas' | 'fish' | 'pp'); fish: species id (js/species_data.js); pp: photo point OBJECTID; ppMap: photo points shown on the map
   let D = null;           // loaded data
-  let lastFit = '', lastFishFit = '';
+  let lastFit = '', lastFishFit = '', lastPPFit = '';
+  let ppError = false, ppTouched = false;   // ppTouched: the visitor has turned the photo point layer on/off themselves
 
   const $ = id => document.getElementById(id);
 
@@ -29,6 +30,13 @@
       (!state.project || r.project === state.project) &&
       (!state.area || r.area === state.area) &&
       (ignoreYear || !state.year || r.year === state.year));
+  }
+
+  // Repeat photo points follow project / area only
+  function filterPhotoPoints() {
+    return (D.photoPoints || []).filter(pp =>
+      (!state.project || pp.project === state.project) &&
+      (!state.area || pp.area === state.area));
   }
 
   function filterPhotos(structs) {
@@ -181,12 +189,23 @@
         '<button class="sb-link" data-goto="stats" data-show="needs">See the designs in Build stats →</button></div>'
       : '';
 
+    // Repeat Photo Points in this project / area
+    const ppHere = D.photoPoints ? filterPhotoPoints() : [];
+    const pps = ppHere.length ? PX.photoPoints.summarize(ppHere) : null;
+    const ppBox = pps
+      ? '<div class="sum-box b-pp">' + boxHead('Repeat Photo Points', 'The same view re-photographed over the years') +
+        '<div class="pills">' + pill('p-coral', pps.points, pps.points === 1 ? 'photo point' : 'photo points') +
+        (pps.photos ? pill('p-gold', pps.photos.toLocaleString(), pps.photos === 1 ? 'repeat photo' : 'repeat photos') : '') +
+        (pps.years ? pill('p-river', '', pps.years) : '') + '</div>' +
+        '<button class="sb-link pp-goto">Browse the photo time series →</button></div>'
+      : '';
+
     box.classList.toggle('has-hero', !!img);
     box.innerHTML =
       (img ? '<div class="sum-hero"><img src="' + U.sized(img, 900) + '" alt=""></div>' : '') +
       '<div class="sum-head"><div><small>' + U.esc(state.area ? (state.project || '') : 'Project') + '</small><h2>' + U.esc(state.area || state.project) + '</h2></div>' +
       '<button class="icon-btn" id="sum-clear" title="Clear selection" aria-label="Clear selection">✕</button></div>' +
-      impl + design +
+      impl + design + ppBox +
       (state.area ? PX.context.detailHtml(state.area) : '') +
       (photos.length ? '<div class="strip">' + photos.slice(0, 8).map((p, i) => '<img loading="lazy" src="' + U.sized(p.url, 240) + '" data-i="' + i + '" alt="">').join('') + '</div>' : '') +
       '<div class="sum-actions">' + (photos.length ? '<button class="btn btn-primary btn-sm" data-goto="photos">All photos</button>' : '') +
@@ -203,22 +222,39 @@
     });
   }
 
-  // ---------- Sidebar tabs: Project areas | Native trout ----------
+  // ---------- Sidebar tabs: Project areas | Native trout | Photo points ----------
   function renderSide() {
-    const fishOn = state.side === 'fish';
+    const fishOn = state.side === 'fish', ppOn = state.side === 'pp';
     document.querySelectorAll('#side-tabs button').forEach(b => {
       const on = b.dataset.side === state.side;
       b.classList.toggle('active', on); b.setAttribute('aria-selected', on);
     });
-    $('side-areas').hidden = fishOn;
+    $('side-areas').hidden = fishOn || ppOn;
     $('side-fish').hidden = !fishOn;
+    $('side-pp').hidden = !ppOn;
     const sp = fishOn && state.fish ? PX.species.get(state.fish) : null;
     PX.map.highlightFish(sp ? PX.species.areasFor(sp.id).map(a => a.area) : null);
+    if (ppOn) renderPP();
     if (!fishOn) return;
     $('fish-report').hidden = !sp;
     $('fish-list').hidden = !!sp;
     if (sp) $('fish-report').innerHTML = PX.species.reportHtml(sp.id);
     else $('fish-list').innerHTML = PX.species.listHtml('');
+  }
+
+  // Photo points tab: list of points (cards) or one point's detail
+  function renderPP() {
+    $('pp-show').checked = state.ppMap;
+    if (!D.photoPoints) {
+      $('pp-detail').hidden = true; $('pp-list').hidden = false; $('pp-search').hidden = true;
+      $('pp-list').innerHTML = '<p class="muted pad">' + (ppError ? 'Photo points could not be loaded from ArcGIS Online right now.' : 'Loading photo points…') + '</p>';
+      return;
+    }
+    const list = filterPhotoPoints();
+    const pp = state.pp ? PX.photoPoints.get(state.pp) : null;
+    $('pp-detail').hidden = !pp; $('pp-list').hidden = !!pp; $('pp-search').hidden = !!pp;
+    if (pp) $('pp-detail').innerHTML = PX.photoPoints.detailHtml(pp, list);
+    else $('pp-list').innerHTML = PX.photoPoints.listHtml(list, $('pp-search').value, state.project || state.area ? placeLabel() : '');
   }
 
   // Zoom out to every project area where the chosen trout occurs (area markers stay visible at zoom 11)
@@ -247,6 +283,13 @@
     const specs = filterSpecs();
     if (D.specs) PX.map.setSpecs(specs);
     PX.map.highlight(state.project, state.area);
+    if (D.photoPoints) {
+      const ppList = filterPhotoPoints();
+      if (state.pp && !ppList.some(pp => String(pp.oid) === String(state.pp))) state.pp = '';
+      PX.map.setPhotoPoints(ppList);
+      PX.map.showPhotoPoints(state.ppMap);
+      PX.map.highlightPhotoPoint(state.pp);
+    }
     renderSidebar();
     renderSide();
 
@@ -277,6 +320,8 @@
     const fishKey = state.side === 'fish' ? state.fish : '';
     if (fishKey && fishKey !== lastFishFit && state.view === 'map') fitFish();
     lastFishFit = fishKey;
+    if (D.photoPoints && state.pp && state.pp !== lastPPFit && state.view === 'map') PX.map.focusPhotoPoint(state.pp);
+    if (D.photoPoints) lastPPFit = state.pp;
     writeHash();
   }
 
@@ -286,11 +331,15 @@
   }
 
   function setState(patch, opts) {
-    const prevView = state.view, prevArea = state.area, prevProject = state.project, prevFish = state.fish, prevSide = state.side;
+    const prevView = state.view, prevArea = state.area, prevProject = state.project, prevFish = state.fish, prevSide = state.side, prevPP = state.pp;
     if ('project' in patch && !('area' in patch) && patch.project !== state.project) patch.area = '';
-    // Choosing a project or area (map, cards, tables, species report) shows the Project areas tab
-    if (!('side' in patch) && ((patch.area && patch.area !== state.area) || (patch.project && patch.project !== state.project))) patch.side = 'areas';
+    if ('pp' in patch) { patch.pp = patch.pp ? String(patch.pp) : ''; if (patch.pp && !('side' in patch)) patch.side = 'pp'; }
+    // Choosing a project or area (map, cards, tables, species report) shows the Project areas tab.
+    // The Photo points tab stays open instead: its list follows the project / area filters.
+    if (!('side' in patch) && state.side !== 'pp' && ((patch.area && patch.area !== state.area) || (patch.project && patch.project !== state.project))) patch.side = 'areas';
     Object.assign(state, patch);
+    // Opening the Photo points tab (until the visitor toggles the layer) or choosing a point shows the points on the map
+    if ((state.side === 'pp' && prevSide !== 'pp' && !ppTouched) || (state.pp && state.pp !== prevPP)) state.ppMap = true;
     // keep project consistent with area
     if (state.view === 'plan') { state.view = 'stats'; state.show = 'needs'; }   // old Build plan links
     if (state.area && !state.project) {
@@ -300,17 +349,21 @@
     }
     // A view change adds a history entry, so the browser / phone back button returns to the map
     if (state.view !== prevView) { navPush = true; leftMapByTab = prevView === 'map'; }
-    else if (state.fish !== prevFish || state.side !== prevSide) navPush = true;   // browser back steps out of a species report
+    else if (state.fish !== prevFish || state.side !== prevSide || state.pp !== prevPP) navPush = true;   // browser back steps out of a species report / photo point
     render(opts);
     if (state.side === 'fish' && (state.fish !== prevFish || prevSide !== 'fish')) {
       const card = !state.fish && prevFish && document.querySelector('.fish-card[data-fish="' + prevFish + '"]');
+      if (card) card.scrollIntoView({ block: 'center' }); else revealDetails();
+    }
+    if (state.side === 'pp' && (state.pp !== prevPP || prevSide !== 'pp')) {
+      const card = !state.pp && prevPP && document.querySelector('.pp-card[data-pp="' + prevPP + '"]');
       if (card) card.scrollIntoView({ block: 'center' }); else revealDetails();
     }
     if ((state.area && state.area !== prevArea) || (state.project && !state.area && state.project !== prevProject)) revealDetails();
   }
 
   // ---------- URL hash (shareable links) ----------
-  const HASH_KEYS = ['view', 'project', 'area', 'year', 'type', 'show', 'side', 'fish'];
+  const HASH_KEYS = ['view', 'project', 'area', 'year', 'type', 'show', 'side', 'fish', 'pp'];
   let navPush = false, leftMapByTab = false;
   function writeHash() {
     const p = new URLSearchParams();
@@ -318,6 +371,8 @@
       if (!state[k] || (k === 'view' && state[k] === 'map')) return;
       if (k === 'side' && state.side === 'areas' && !state.fish) return;   // default tab; written only to keep a species with the areas tab open
       if (k === 'side' && state.side === 'fish' && state.fish) return;     // #fish=<id> alone opens the Native trout tab
+      if (k === 'side' && state.side === 'pp' && state.pp) return;         // #pp=<OBJECTID> alone opens the Photo points tab
+      if (k === 'pp' && state.side !== 'pp') return;
       p.set(k, state[k]);
     });
     const h = p.toString();
@@ -328,8 +383,8 @@
   function readHash(reset) {
     const p = new URLSearchParams(location.hash.slice(1));
     HASH_KEYS.forEach(k => { if (p.get(k)) state[k] = p.get(k); else if (reset) state[k] = k === 'view' ? 'map' : ''; });
-    if (!p.get('side')) state.side = state.fish ? 'fish' : 'areas';
-    if (state.side !== 'fish') state.side = 'areas';
+    if (!p.get('side')) state.side = state.pp ? 'pp' : state.fish ? 'fish' : 'areas';
+    if (state.side !== 'fish' && !(state.side === 'pp' && PX.photoPoints.enabled())) state.side = 'areas';
     if (state.fish && !PX.species.get(state.fish)) state.fish = '';
     if (state.view === 'plan') { state.view = 'stats'; state.show = 'needs'; }   // the Build plan tab became a Build stats panel
   }
@@ -382,11 +437,21 @@
       },
       onFit: () => { if (window.innerWidth < 800) document.body.classList.remove('sidebar-open'); fitFish(); },
     });
-    // Native trout pills in an area's details open that species' report
+    // Native trout pills in an area's details open that species' report; the photo points box opens that tab
     $('area-summary').addEventListener('click', e => {
       const b = e.target.closest('.fish-link[data-fish]');
       if (b) setState({ side: 'fish', fish: b.dataset.fish });
+      if (e.target.closest('.pp-goto')) setState({ side: 'pp', pp: '' });
     });
+    // Photo points tab
+    PX.photoPoints.wire($('pp-list'), $('pp-detail'), {
+      onSelect: oid => setState({ side: 'pp', pp: oid, view: 'map' }),
+      onArea: (project, area) => setState({ side: 'pp', project, area }),
+      onZoom: oid => { if (window.innerWidth < 800) document.body.classList.remove('sidebar-open'); PX.map.focusPhotoPoint(oid); },
+      current: () => (state.pp ? PX.photoPoints.get(state.pp) : null),
+    });
+    $('pp-search').oninput = renderPP;
+    $('pp-show').onchange = e => { ppTouched = true; setState({ ppMap: e.target.checked }); };
     $('about-btn').onclick = () => { $('about').hidden = false; };
     $('about-close').onclick = () => { $('about').hidden = true; };
     window.addEventListener('resize', () => { PX.stats.resize(); PX.design.resize(); });
@@ -422,12 +487,18 @@
         else revealDetails();
         if (window.innerWidth < 800) document.body.classList.add('sidebar-open');   // phones: show the details
       },
+      onPhotoPointClick: oid => {
+        setState({ side: 'pp', pp: oid });
+        if (window.innerWidth < 800) document.body.classList.add('sidebar-open');
+      },
+      onPhotoPointsToggle: on => { ppTouched = true; if (on !== state.ppMap) setState({ ppMap: on }); },
       onOpenStructurePhotos: oid => {
         const s = D.structures.find(x => x.oid === oid);
         if (s && s.photos.length) PX.photos.openLightbox(s.photos, 0);
       },
     });
     PX.photos.init();
+    $('pp-tab').hidden = !PX.photoPoints.enabled();
     wire();
     readHash();
     try {
@@ -468,6 +539,24 @@
     $('data-stamp').textContent = 'Live from ArcGIS Online · loaded ' + D.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     $('loading').hidden = true;
     lastFit = '';
+    render();
+    if (PX.photoPoints.enabled()) loadPhotoPoints();   // in the background: the map is usable meanwhile
+  }
+
+  async function loadPhotoPoints() {
+    try {
+      const list = await PX.photoPoints.load();
+      // Project_Areas is the authority for names: take each point's project from its area
+      const projOf = new Map(D.areas.map(f => [f.properties.Area_Name, f.properties.Project_Name]));
+      list.forEach(pp => { if (projOf.get(pp.area)) pp.project = projOf.get(pp.area); });
+      const nat = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true });
+      list.sort((a, b) => nat(a.project, b.project) || nat(a.area, b.area) || nat(a.number, b.number) || nat(a.name, b.name));
+      const odd = [...new Set(list.map(pp => pp.area))].filter(a => !projOf.has(a));
+      if (odd.length) console.warn('[PX] photo points: Area_Name not in Project Areas (QAQC): ' + odd.join(', '));
+      D.photoPoints = list;
+      PX.map.enablePhotoPoints();
+      if ((state.side === 'pp' || state.pp) && !ppTouched) state.ppMap = true;   // opened from a #pp= / photo points link
+    } catch (e) { console.warn('[PX] photo points unavailable', e); ppError = true; D.photoPoints = null; }
     render();
   }
 

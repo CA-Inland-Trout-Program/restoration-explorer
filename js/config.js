@@ -159,6 +159,28 @@ window.PX = window.PX || {};
       },
     },
 
+    // ---- Repeat photo points: fixed spots crews re-photograph over the years (same place, same direction)
+    // CAIT_Photo_Points_view_layer: PUBLIC, query-only VIEW. Layer 0 = Photo Points (the point + its first
+    // attached photo, shown as the card/baseline image). Table 1 = Photos (one row per repeat visit, related by
+    // ParentID -> GlobalID, photos attached). The time-series viewer shows only the table's repeat photos.
+    // Leave url empty to hide the tab, map layer and area box.
+    photoPoints: {
+      url: REST + 'CAIT_Photo_Points_view_layer/FeatureServer/0',
+      photosUrl: REST + 'CAIT_Photo_Points_view_layer/FeatureServer/1',
+      fields: {
+        oid: 'OBJECTID', gid: 'GlobalID', name: 'Photo_Point_Name', number: 'Point_Number',
+        description: 'Description', direction: 'Photo_Direction', project: 'Project_Name',
+        area: 'Area_Name', reach: 'Reach_Name', lat: 'Latitude', lng: 'Longitude',
+      },
+      photoFields: {
+        oid: 'OBJECTID', parent: 'ParentID', date: 'Photo_Date', comments: 'Photo_Comments',
+        name: 'Photo_Name', status: 'Treatment_Status',   // Treatment_Status: Pre / Post
+      },
+      excludeNames: ['TEST01'],      // test points in the public view (QAQC item)
+      showUnassigned: false,         // points with no Area_Name (62 on 20261208; QAQC backlog)
+      color: '#f25c54',              // marker + view-direction cone
+    },
+
     // Key_Structure coded value marking a structure chosen for monitoring visits (AGOL field name)
     keyStructureCode: 'Key Structure',
 

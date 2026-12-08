@@ -43,6 +43,7 @@ inside the same app structure (3D, Esri vector basemaps, smart mapping) without 
 | As-built structures + photos | `CAIT_As_Built_Structures_2_view/FeatureServer/0` | 2,095 / 1,565 photos |
 | Key structure visits + photos | `CAIT_As_Built_Structures_2_view/FeatureServer/1` | 391 / 412 photos |
 | Field Fit Structure Specs (added 20261203) | `CAIT_Field_Fit_Structure_Specs_view/FeatureServer/0` | 550 needing construction / 779 completed |
+| Repeat photo points (added 20261208) | `CAIT_Photo_Points_view_layer/FeatureServer/0` + table `/1` (Photos) | 297 points (62 without Area_Name, hidden) |
 | Structure treatment distance (added 20261204) | `CAIT_Structure_Treatment_Distance_Public_view/FeatureServer/0` | 122 lines / 23.41 mi new channel treated (2020–2026) |
 
 ## Before going public: data and settings checks
@@ -59,6 +60,8 @@ but the source data should be fixed during the QAQC pass:
 7. **Spec view exposes Creator / Editor** (staff usernames). The site doesn't request them; hide them in the
    view's field settings. One "Needs Construction" spec has no Area_Name (shows as "Unassigned").
 8. **Allowed origins:** if the org restricts CORS "allowed origins", add the site's domain.
+9. **Photo points:** 62 points have no Area_Name (hidden until assigned); a TEST01 point and a "A Test Photo Point" photo
+   row are in the public view; the view exposes Creator / Editor (not requested by the site).
 
 ## Roadmap
 **Phase 1, prototype (done 20261109).** Project areas, as-built structures, key structure visits; map,
@@ -71,7 +74,9 @@ photos, build stats.
 - Apply the data/settings checks above; a privacy-friendly visit counter if wanted.
 
 **Phase 3, more layers** (each is a config entry plus a small module):
-- **Photo Points** (repeat photography): pairs naturally with "through time"; before/after slider.
+- ~~**Photo Points** (repeat photography)~~ done 20261208: sidebar "Photo points" tab, map layer with view-direction
+  wedges, time-series viewer with a before/after wipe. Next: assign Area_Name to the 62 unassigned points (QAQC), and
+  consider adding repeat photos to the Photos tab grid.
 - Headcuts, Reach lines, Project complexes, Observation points.
 - Monitoring summaries: stream temperature, NDVI/greenness trends, as data products mature.
 

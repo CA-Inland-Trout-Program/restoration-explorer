@@ -327,5 +327,109 @@
 
   function invalidate() { map && setTimeout(() => map.invalidateSize(), 50); }
 
-  PX.map = { init, setAreas, setStructures, setSpecs, enableSpecs, focusSpec, highlight, highlightFish, fitTo, boundsOfAreas, home, invalidate, colorFor };
+  // ---------- Repeat photo points ----------
+  // Off until the visitor turns them on (map button, layer control, or the Photo points sidebar tab).
+  // Marker = camera badge; the soft wedge behind it points the way the photo faces (Photo_Direction).
+  let ppLayer = null, ppToggle = null, ppSel = null, ppKey = '';
+  const ppMarkers = new Map();
+  const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 4.5 7.6 6.5H4.5A1.5 1.5 0 0 0 3 8v10a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V8a1.5 1.5 0 0 0-1.5-1.5h-3.1L15 4.5H9Zm3 4a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>';
+
+  function ppIcon(pp, sel) {
+    const deg = PX.photoPoints.dirDeg(pp);
+    return L.divIcon({
+      className: 'pp-ico' + (sel ? ' sel' : '') + (pp.repeats.length ? '' : ' solo'), iconSize: [26, 26],
+      html: (deg != null ? '<b style="transform:rotate(' + deg + 'deg)"></b>' : '') + '<i>' + CAM + '</i>',
+    });
+  }
+
+  function enablePhotoPoints() {
+    if (ppLayer) return;
+    map.createPane('photoPts'); map.getPane('photoPts').style.zIndex = 630;
+    ppLayer = L.markerClusterGroup({
+      clusterPane: 'photoPts', disableClusteringAtZoom: 15, maxClusterRadius: 40, showCoverageOnHover: false, spiderfyOnMaxZoom: false,
+      iconCreateFunction: c => {
+        const n = c.getChildCount(), sz = n < 10 ? 36 : n < 50 ? 42 : 48;
+        return L.divIcon({ html: '<span>' + CAM + '<b>' + n + '</b></span>', className: 'px-cluster pp', iconSize: [sz, sz] });
+      },
+    });
+    ppLayer.on('clustermouseover', e => {
+      e.layer.bindTooltip(e.layer.getChildCount() + ' photo points · click to zoom in', { className: 'px-tip', direction: 'top', offset: [0, -16] }).openTooltip();
+    });
+    layersCtl.addOverlay(ppLayer, 'Repeat photo points');
+    map.on('overlayadd overlayremove', e => {
+      if (e.layer === ppLayer && handlers.onPhotoPointsToggle) handlers.onPhotoPointsToggle(e.type === 'overlayadd');
+    });
+    const ctl = L.control({ position: 'topleft' });
+    ctl.onAdd = () => {
+      const b = L.DomUtil.create('button', 'pp-toggle');
+      b.type = 'button'; b.title = 'Show or hide repeat photo points'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = CAM + '<span>Photo points</span><em></em>';
+      L.DomEvent.disableClickPropagation(b);
+      b.onclick = () => handlers.onPhotoPointsToggle && handlers.onPhotoPointsToggle(!map.hasLayer(ppLayer));
+      ppToggle = b;
+      return b;
+    };
+    ctl.addTo(map);
+    const body = map.getContainer().querySelector('.px-legend .legend-body');
+    const anchor = body && body.querySelector('.area-pin');
+    const row = '<div class="lg-pp"><i class="pp-lg"></i>Repeat photo point (wedge = view direction)</div>';
+    if (anchor) anchor.parentNode.insertAdjacentHTML('beforebegin', row); else if (body) body.insertAdjacentHTML('beforeend', row);
+  }
+
+  function showPhotoPoints(on) {
+    if (!ppLayer) return;
+    if (on && !map.hasLayer(ppLayer)) map.addLayer(ppLayer);
+    if (!on && map.hasLayer(ppLayer)) map.removeLayer(ppLayer);
+    if (ppToggle) { ppToggle.classList.toggle('on', on); ppToggle.setAttribute('aria-pressed', String(on)); }
+  }
+
+  function ppTipHtml(pp) {
+    const img = PX.photoPoints.thumbOf(pp), n = pp.repeats.length;
+    return '<div class="tt">' + (img ? '<div class="tt-img"><img src="' + U.sized(img, 480) + '" alt=""></div>' : '') +
+      '<div class="tt-body pp-tt"><div class="tt-proj">' + U.esc(pp.area) + '</div><div class="tt-name">' + U.esc(pp.name) + '</div>' +
+      '<div class="tt-chips">' + (n ? '<span class="tt-chip c-photos">' + n + ' repeat photo' + (n === 1 ? '' : 's') + '</span>' : '<span class="tt-chip c-plain">Baseline photo only</span>') +
+      (pp.years ? '<span class="tt-chip c-years">' + U.esc(pp.years) + '</span>' : '') +
+      (pp.direction ? '<span class="tt-chip c-plain">Facing ' + U.esc(pp.direction) + '</span>' : '') + '</div>' +
+      '<div class="tt-cta">Click to browse its photos →</div></div></div>';
+  }
+
+  // list: photo points that pass the project / area filters. Markers are rebuilt only when the list changes.
+  function setPhotoPoints(list) {
+    if (!ppLayer) return;
+    if (ppToggle) ppToggle.querySelector('em').textContent = list.length;
+    const key = list.map(pp => pp.oid).join(',');
+    if (key === ppKey) return;
+    ppKey = key;
+    ppLayer.clearLayers(); ppMarkers.clear();
+    ppLayer.addLayers(list.map(pp => {
+      const sel = pp.oid === ppSel;
+      const m = L.marker([pp.lat, pp.lng], { pane: 'photoPts', icon: ppIcon(pp, sel), keyboard: true, alt: pp.name, zIndexOffset: sel ? 1000 : 0 });
+      m._pp = pp;
+      m.bindTooltip(() => ppTipHtml(pp), { direction: 'top', offset: [0, -14], opacity: 1, className: 'px-area-tip pp-tip' });
+      m.on('click', () => handlers.onPhotoPointClick && handlers.onPhotoPointClick(pp.oid));
+      ppMarkers.set(pp.oid, m);
+      return m;
+    }));
+  }
+
+  function highlightPhotoPoint(oid) {
+    oid = oid ? +oid : null;
+    if (oid === ppSel) return;
+    const prev = ppMarkers.get(ppSel);
+    ppSel = oid;
+    [prev, ppMarkers.get(oid)].forEach(m => {
+      if (!m) return;
+      const sel = m._pp.oid === ppSel;
+      m.setIcon(ppIcon(m._pp, sel)); m.setZIndexOffset(sel ? 1000 : 0);
+    });
+  }
+
+  function focusPhotoPoint(oid) {
+    const m = ppMarkers.get(+oid);
+    if (!m) return;
+    map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 17), { duration: 0.8 });
+  }
+
+  PX.map = { init, setAreas, setStructures, setSpecs, enableSpecs, focusSpec, highlight, highlightFish, fitTo, boundsOfAreas, home, invalidate, colorFor,
+    enablePhotoPoints, showPhotoPoints, setPhotoPoints, highlightPhotoPoint, focusPhotoPoint };
 })();

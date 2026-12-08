@@ -47,12 +47,13 @@ js/design.js      Field Fit Structure Specs: load + status, Build stats "Structu
 js/context.js     project-area context table (watershed + native fish): sidebar card line and area detail panel
 js/species_data.js content for California's 11 Heritage Trout (names, status, SOS II score, size, range, PISCES names, alsoAreas)
 js/species.js     sidebar "Native trout" tab: species cards, species report, species → project area links
+js/photopoints.js sidebar "Photo points" tab: repeat photo point cards + detail, full-screen time-series viewer (timeline, before/after wipe)
 data/             static reference tables + README (how each was made, how to regenerate)
 tools/            scripts that build the data/ tables
 js/app.js         shared filter state, sidebar, tabs, URL hash, startup
 PLAN.md           platform plan and roadmap
 ```
-Script order in `index.html` matters: config → util → data → map → photos → stats → treatment → design → context → species_data → species → app.
+Script order in `index.html` matters: config → util → data → map → photos → stats → treatment → design → context → species_data → species → photopoints → app.
 
 ## Conventions
 - Data and script files use underscores; dates in file names are 8-digit `YYYYMMDD`, no separators.
@@ -92,6 +93,14 @@ Script order in `index.html` matters: config → util → data → map → photo
   linked to a project area when its `pisces` name appears in the area's `Native_Salmonids` (PISCES, by HUC12);
   add expert-confirmed areas to `alsoAreas`. Those areas are highlighted orange on the map while the report is open.
   Choosing an area anywhere switches the sidebar back to Project areas. Mountain Whitefish has no card (no artwork).
+- **Photo points tab** (third sidebar tab; `#pp=<OBJECTID>` opens a point). `config.photoPoints` reads the public VIEW
+  `CAIT_Photo_Points_view_layer`: layer 0 = points (first attachment = card/baseline photo), table 1 = Photos (repeat visits,
+  `ParentID` → `GlobalID`, `Treatment_Status` Pre/Post). The time-series viewer shows only the table's repeat photos, never
+  the parent photo. Loaded in the background after the main data, so the map is usable first. Points follow the project/area
+  filters only, and the tab stays open when those filters change (unlike Native trout). Project names come from Project Areas
+  by `Area_Name`. Map layer is off until turned on (map "Photo points" button, layer control, tab switch, or opening the tab /
+  choosing a point). Marker wedge = `Photo_Direction`; hollow marker = no repeat photos yet. Downloads are named
+  `YYYYMMDD_Area_Photo_Point_<Number>_ATTID.jpg` (`p.fileName`). Points with no Area_Name and `excludeNames` are hidden.
 
 ## Testing checklist (run after every change)
 Test on the live site after pushing (or open `index.html` locally), and check:
@@ -112,6 +121,10 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 6e. Native trout tab: 11 cards in three groups; a card opens its report (‹ › step through species, ✕ returns to the list);
     Lahontan Stream/Lake toggle swaps the art; area chips open the area; the map fits and highlights the species' areas;
     salmonid pills in an area's details open the species report; `#fish=california-golden` deep-links.
+6f. Photo points tab: cards show the parent photo, name, number, direction, photo count + years, pre/post tags; the map
+    "Photo points" button and the tab switch toggle the layer; a card or marker zooms to the point and opens its detail;
+    the viewer steps by arrows/keys/scrubber/thumbnails, Before / after wipes between two dates, Download original renames;
+    an area's details show a Repeat Photo Points box; `#pp=<OBJECTID>` deep-links.
 7. Mobile width (< 800px): ☰ opens the sidebar, the lightbox stacks vertically.
 8. Copy the URL with a selection, open it in a new tab, and confirm the same view appears.
 
