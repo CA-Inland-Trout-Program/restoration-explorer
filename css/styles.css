@@ -633,14 +633,16 @@ button.pill.p-fish-soft.fish-link:hover { background: #d4e6c6; }
 .leaflet-tooltip.pp-tip .tt-body { border-top-color: #f25c54; }
 .leaflet-tooltip.pp-tip .tt-proj { color: #c2413a; }
 .tt-chip.c-plain { background: #eef2f5; color: #46535f; }
-.pp-toggle { display: inline-flex; align-items: center; gap: 7px; border: 2px solid #fff; background: #fff; color: var(--navy); font-weight: 700; font-size: 14px; padding: 6px 12px 6px 9px; border-radius: 999px; box-shadow: 0 1px 6px rgba(0,0,0,.35); }
-.pp-toggle svg { width: 18px; height: 18px; color: #f25c54; }
-.pp-toggle em { font-style: normal; font-size: 11.5px; font-weight: 800; background: #fde4e2; color: #9e2f29; border-radius: 999px; padding: 0 7px; line-height: 18px; }
-.pp-toggle em:empty { display: none; }
-.pp-toggle:hover { border-color: #f25c54; }
-.pp-toggle.on { background: #f25c54; border-color: #fff; color: #fff; }
-.pp-toggle.on svg { color: #fff; }
-.pp-toggle.on em { background: rgba(255,255,255,.95); color: #b0322b; }
+/* Quick layer switches (upper left of the map): small text pills */
+.px-quick { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.qt { --qc: var(--navy); display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #fff; background: rgba(255,255,255,.95); color: #5f6f7d; font-weight: 700; font-size: 12px; line-height: 1; padding: 4px 9px 4px 6px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap; transition: background .15s, color .15s; }
+.qt-structs { --qc: #0c2d48; } .qt-specs { --qc: #c77d12; } .qt-pp { --qc: #f25c54; }
+.qt svg { width: 12px; height: 12px; flex: none; }
+.qt-pp svg { color: #f25c54; }
+.qt:hover { border-color: var(--qc); }
+.qt.on { background: var(--qc); color: #fff; }
+.qt.on svg circle { stroke: #fff; }
+.qt-pp.on svg { color: #fff; }
 .px-legend i.pp-lg { width: 13px; height: 13px; background: #f25c54; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 
 /* ---- Time-series viewer ---- */
@@ -703,5 +705,4 @@ button.pill.p-fish-soft.fish-link:hover { background: #d4e6c6; }
   .ppv-stage { padding: 8px 44px; }
   .ppv-info { width: 100%; max-height: 30vh; padding: 10px 14px; }
   .ppv-thumb { width: 84px; }
-  .pp-toggle span { display: none; }
 }

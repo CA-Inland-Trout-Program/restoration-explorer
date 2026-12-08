@@ -179,8 +179,8 @@
 
     // Structure Designs: unbuilt field-fit specs (design layer)
     const design = ds && ds.todo
-      ? '<div class="sum-box b-design">' + boxHead('Structure Designs', 'LTPBR Structure Unbuilt Specifications') +
-        '<div class="pills">' + pill('p-amber', ds.todo, ds.todo === 1 ? 'spec needs construction' : 'specs need construction') +
+      ? '<div class="sum-box b-design">' + boxHead('Structure Designs', 'New structure design and maintenance specifications') +
+        '<div class="pills">' + pill('p-amber', ds.todo, ds.todo === 1 ? 'new build or maintenance ticket' : 'new build or maintenance tickets') +
         pill('p-amber-soft', ds.structures.toLocaleString(), ds.structures === 1 ? 'structure' : 'structures') +
         (ds.posts ? pill('p-soft', '~' + ds.posts.toLocaleString(), 'posts') : '') +
         (ds.done ? pill('p-meadow', ds.done.toLocaleString(), 'completed') : '') + '</div>' +

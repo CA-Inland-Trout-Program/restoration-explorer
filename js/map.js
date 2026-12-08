@@ -83,6 +83,9 @@
     specDone = specCluster(true);
 
     layersCtl = L.control.layers(bases, { 'Project areas': areaLayer, 'Project area markers': areaMarkers, 'As-built structures': structLayer }, { position: 'topright' }).addTo(map);
+    initQuick();
+    addQuick('structs', structLayer, 'Structures', '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" fill="#2b83ba" stroke="#fff" stroke-width="2"/></svg>',
+      'Show or hide as-built low-tech structures (they appear as you zoom in)');
     addLegend();
 
     // Popup buttons (event delegation)
@@ -208,6 +211,41 @@
       (s.comments ? '<p class="pop-notes">' + U.esc(s.comments) + '</p>' : '') + btn + '</div></div>';
   }
 
+  // ---------- Quick layer switches (upper left): structures, structure designs, photo points ----------
+  // One button per layer. Buttons toggle the layer itself, so they stay in step with the layer control.
+  let quickBox = null;
+  const quick = new Map();   // key -> { btn, layer, onToggle }
+  function initQuick() {
+    const ctl = L.control({ position: 'topleft' });
+    ctl.onAdd = () => {
+      quickBox = L.DomUtil.create('div', 'px-quick');
+      quickBox.setAttribute('role', 'group'); quickBox.setAttribute('aria-label', 'Map layers');
+      L.DomEvent.disableClickPropagation(quickBox); L.DomEvent.disableScrollPropagation(quickBox);
+      return quickBox;
+    };
+    ctl.addTo(map);
+    map.on('layeradd layerremove', e => { for (const q of quick.values()) if (e.layer === q.layer) { refreshQuick(); break; } });
+  }
+  // onToggle(on): optional; when given, the app owns the on/off state (photo points)
+  function addQuick(key, layer, label, icon, title, onToggle) {
+    if (!quickBox || quick.has(key)) return;
+    const b = L.DomUtil.create('button', 'qt qt-' + key, quickBox);
+    b.type = 'button'; b.title = title; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = icon + '<span>' + label + '</span>';
+    b.onclick = () => {
+      const on = !map.hasLayer(layer);
+      if (onToggle) onToggle(on); else if (on) map.addLayer(layer); else map.removeLayer(layer);
+    };
+    quick.set(key, { btn: b, layer });
+    refreshQuick();
+  }
+  function refreshQuick() {
+    quick.forEach(q => {
+      const on = map.hasLayer(q.layer);
+      q.btn.classList.toggle('on', on); q.btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+
   function setStructures(list) {
     structLayer.clearLayers();
     list.forEach(s => {
@@ -250,6 +288,8 @@
     if (C.design && C.design.showCompletedOnMap) map.addLayer(specDone);
     layersCtl.addOverlay(specDone, 'Specs: completed');
     addSpecLegend();
+    addQuick('specs', specTodo, 'Designs', '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6" fill="#fff" stroke="#e09f3e" stroke-width="3.2"/></svg>',
+      'Show or hide structure designs that need construction (completed designs are in the layer control)');
   }
 
   function setSpecs(list) {
@@ -267,7 +307,8 @@
       specMarkers.set(sp.oid, m);
       return m;
     };
-    specTodo.addLayers(list.filter(sp => sp.status === 'todo').map(mk));
+    const todo = list.filter(sp => sp.status === 'todo');
+    specTodo.addLayers(todo.map(mk));
     specDone.addLayers(list.filter(sp => sp.status === 'done').map(mk));
   }
 
@@ -330,7 +371,7 @@
   // ---------- Repeat photo points ----------
   // Off until the visitor turns them on (map button, layer control, or the Photo points sidebar tab).
   // Marker = camera badge; the soft wedge behind it points the way the photo faces (Photo_Direction).
-  let ppLayer = null, ppToggle = null, ppSel = null, ppKey = '';
+  let ppLayer = null, ppSel = null, ppKey = '';
   const ppMarkers = new Map();
   const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 4.5 7.6 6.5H4.5A1.5 1.5 0 0 0 3 8v10a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V8a1.5 1.5 0 0 0-1.5-1.5h-3.1L15 4.5H9Zm3 4a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>';
 
@@ -359,17 +400,8 @@
     map.on('overlayadd overlayremove', e => {
       if (e.layer === ppLayer && handlers.onPhotoPointsToggle) handlers.onPhotoPointsToggle(e.type === 'overlayadd');
     });
-    const ctl = L.control({ position: 'topleft' });
-    ctl.onAdd = () => {
-      const b = L.DomUtil.create('button', 'pp-toggle');
-      b.type = 'button'; b.title = 'Show or hide repeat photo points'; b.setAttribute('aria-pressed', 'false');
-      b.innerHTML = CAM + '<span>Photo points</span><em></em>';
-      L.DomEvent.disableClickPropagation(b);
-      b.onclick = () => handlers.onPhotoPointsToggle && handlers.onPhotoPointsToggle(!map.hasLayer(ppLayer));
-      ppToggle = b;
-      return b;
-    };
-    ctl.addTo(map);
+    addQuick('pp', ppLayer, 'Photo Points', CAM, 'Show or hide repeat photo points',
+      on => handlers.onPhotoPointsToggle && handlers.onPhotoPointsToggle(on));
     const body = map.getContainer().querySelector('.px-legend .legend-body');
     const anchor = body && body.querySelector('.area-pin');
     const row = '<div class="lg-pp"><i class="pp-lg"></i>Repeat photo point (wedge = view direction)</div>';
@@ -380,7 +412,6 @@
     if (!ppLayer) return;
     if (on && !map.hasLayer(ppLayer)) map.addLayer(ppLayer);
     if (!on && map.hasLayer(ppLayer)) map.removeLayer(ppLayer);
-    if (ppToggle) { ppToggle.classList.toggle('on', on); ppToggle.setAttribute('aria-pressed', String(on)); }
   }
 
   function ppTipHtml(pp) {
@@ -396,7 +427,6 @@
   // list: photo points that pass the project / area filters. Markers are rebuilt only when the list changes.
   function setPhotoPoints(list) {
     if (!ppLayer) return;
-    if (ppToggle) ppToggle.querySelector('em').textContent = list.length;
     const key = list.map(pp => pp.oid).join(',');
     if (key === ppKey) return;
     ppKey = key;

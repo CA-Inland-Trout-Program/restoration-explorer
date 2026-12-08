@@ -73,11 +73,13 @@ Script order in `index.html` matters: config → util → data → map → photo
   The map shows "Specs: needs construction" by default; "Specs: completed" is off until turned on in the layer
   control. Specs follow the project/area filters only (their structure types differ from as-built types).
   Rings and charts are coloured by `Spec_Type` (`design.specTypeColors`).
+- **Quick layer switches** (upper left of the map, `initQuick`/`addQuick` in map.js): small text pills "Structures", "Designs"
+  (needs construction only) and "Photo Points", no counts. They toggle the same layers as the layer control, so both stay in step.
 - Treatment distance: `config.treatment.url` is the public VIEW `CAIT_Structure_Treatment_Distance_Public_view`.
   Each line is NEW channel treated in `Year_First_Implemented` (maintenance is never in the layer), so miles sum
   across seasons. Use `Length_Miles` (fallback `Length_Kilometer`); never `Shape__Length` (Web Mercator, ~25% long).
   Miles follow project/area/year filters, never the structure-type filter. Interface wording: "miles of LTPBR treatment".
-- Area detail boxes: "LTPBR Implementation" (as-builts), "Structure Designs" / "LTPBR Structure Unbuilt Specifications"
+- Area detail boxes: "LTPBR Implementation" (as-builts), "Structure Designs" / "New structure design and maintenance specifications"
   (specs), "Project Area Attributes" (watershed + fish). Summary values are coloured pills (`.pill` classes in styles.css).
 - Interface names: HUC8 = "Watershed", HUC12 = "Subwatershed". Sidebar cards show the dominant
   subwatershed + native salmonids; the area detail shows the full watershed and fish context.
@@ -98,7 +100,7 @@ Script order in `index.html` matters: config → util → data → map → photo
   `ParentID` → `GlobalID`, `Treatment_Status` Pre/Post). The time-series viewer shows only the table's repeat photos, never
   the parent photo. Loaded in the background after the main data, so the map is usable first. Points follow the project/area
   filters only, and the tab stays open when those filters change (unlike Native trout). Project names come from Project Areas
-  by `Area_Name`. Map layer is off until turned on (map "Photo points" button, layer control, tab switch, or opening the tab /
+  by `Area_Name`. Map layer is off until turned on ("Photo points" quick switch, layer control, tab switch, or opening the tab /
   choosing a point). Marker wedge = `Photo_Direction`; hollow marker = no repeat photos yet. Downloads are named
   `YYYYMMDD_Area_Photo_Point_<Number>_ATTID.jpg` (`p.fileName`). Points with no Area_Name and `excludeNames` are hidden.
 
