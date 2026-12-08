@@ -20,6 +20,14 @@
   const monthYear = ms => ms ? new Date(ms).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'America/Los_Angeles' }) : 'Date unknown';
   const yearOf = ms => ms ? new Date(ms).toLocaleDateString('en-US', { year: 'numeric', timeZone: 'America/Los_Angeles' }) : '';
   const dirDeg = pp => (pp.direction ? DIR_DEG[pp.direction.toLowerCase()] : null);
+  // Shorten text at a word boundary for cards (full text goes in the title tooltip)
+  const snip = (s, n) => {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if (s.length <= n) return s;
+    const cut = s.lastIndexOf(' ', n);
+    return s.slice(0, cut > n * 0.6 ? cut : n).replace(/[\s,;:.\-–]+$/, '') + '…';
+  };
+  const DESC_CHARS = 90;
 
   // ---------- Data ----------
   async function load() {
@@ -116,7 +124,7 @@
   function listHtml(list, q, place) {
     const s = summarize(list);
     q = (q || '').trim().toLowerCase();
-    const shown = q ? list.filter(pp => [pp.name, pp.area, pp.project, pp.number, pp.reach].some(v => v && String(v).toLowerCase().includes(q))) : list;
+    const shown = q ? list.filter(pp => [pp.name, pp.area, pp.project, pp.number, pp.reach, pp.desc].some(v => v && String(v).toLowerCase().includes(q))) : list;
     const groups = new Map();
     shown.forEach(pp => { const k = pp.area; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(pp); });
     const body = [...groups].map(([area, pts]) =>
@@ -138,6 +146,7 @@
       '<span class="pp-thumb">' + (img ? '<img loading="lazy" decoding="async" alt="" src="' + U.sized(img, 240) + '">' : '') +
       (n ? '<em title="Repeat photos">' + n + '</em>' : '') + '</span>' +
       '<span class="pp-cbody"><span class="pp-name">' + U.esc(pp.name) + '</span>' +
+      (pp.desc ? '<span class="pp-cdesc" title="' + U.esc(pp.desc) + '">' + U.esc(snip(pp.desc, DESC_CHARS)) + '</span>' : '') +
       '<span class="pp-meta">' + [pp.number ? 'No. ' + U.esc(pp.number) : '', U.esc(dirLabel(pp))].filter(Boolean).join(' · ') + '</span>' +
       '<span class="pp-meta">' + (n ? n + ' photo' + (n === 1 ? '' : 's') + (pp.years ? ' · ' + U.esc(pp.years) : '') : 'Baseline photo only') + '</span>' +
       (pp.pre || pp.post ? '<span class="pp-tags">' + (pp.pre ? '<span class="pp-st st-pre">' + pp.pre + ' pre</span>' : '') + (pp.post ? '<span class="pp-st st-post">' + pp.post + ' post</span>' : '') + '</span>' : '') +
@@ -232,23 +241,21 @@
       $('ppv-info').innerHTML =
         '<div class="ppv-pick"><label><span>Left</span><select data-side="a">' + optList(list, V.a) + '</select></label>' +
         '<label><span>Right</span><select data-side="b">' + optList(list, V.b) + '</select></label></div>' +
-        '<p class="muted small">Drag across the photo to wipe between the two dates. Choose any two photos here, or click a thumbnail below to change the right-hand photo.</p>';
+        '<p class="ppv-hint">Drag across the photo to wipe between dates. Thumbnails below change the right-hand photo.</p>';
       $('ppv-info').querySelectorAll('select').forEach(s => s.onchange = () => { V[s.dataset.side] = +s.value; draw(); });
     } else {
       const p = list[V.i];
       stage.innerHTML =
         '<button type="button" class="lb-nav prev" data-step="-1" aria-label="Earlier photo"' + (list.length < 2 ? ' hidden' : '') + '>‹</button>' +
         '<img class="ppv-img loading" src="' + U.sized(p.url, 1800) + '" alt="' + U.esc(pp.name + ', ' + U.fmtDate(p.date)) + '">' +
-        '<button type="button" class="lb-nav next" data-step="1" aria-label="Later photo"' + (list.length < 2 ? ' hidden' : '') + '>›</button>' +
-        '<span class="ppv-date">' + U.esc(U.fmtDate(p.date)) + statusTag(p.status) + '</span>';
+        '<button type="button" class="lb-nav next" data-step="1" aria-label="Later photo"' + (list.length < 2 ? ' hidden' : '') + '>›</button>';
       const img = stage.querySelector('.ppv-img');
       img.onload = () => img.classList.remove('loading');
       PX.photos.attachDrag(img, p);
       $('ppv-info').innerHTML =
-        '<div class="ppv-meta"><div><span>Photo</span>' + (V.i + 1) + ' of ' + list.length + '</div>' +
-        '<div><span>Date</span>' + U.fmtDate(p.date) + '</div>' +
-        (p.status ? '<div><span>Treatment</span>' + STATUS[p.status] + '</div>' : '') +
-        (p.comments ? '<p>' + U.esc(p.comments) + '</p>' : '') + '</div>' +
+        '<div class="ppv-meta"><div class="ppv-when">' + U.esc(U.fmtDate(p.date)) + statusTag(p.status) + '</div>' +
+        '<div class="ppv-of">Photo ' + (V.i + 1) + ' of ' + list.length + (p.status ? ' · ' + STATUS[p.status] : '') + '</div>' +
+        (p.comments ? '<p class="ppv-note" title="' + U.esc(p.comments) + '">' + U.esc(p.comments) + '</p>' : '') + '</div>' +
         '<div class="ppv-actions"><button type="button" class="btn btn-primary btn-sm" id="ppv-dl">Download original</button>' +
         '<a class="btn btn-sm" target="_blank" rel="noopener" href="' + U.esc(p.url) + '">Open full size</a></div>';
       $('ppv-dl').onclick = e => PX.photos.downloadOne(p, e.currentTarget);

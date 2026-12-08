@@ -79,8 +79,10 @@ Script order in `index.html` matters: config → util → data → map → photo
   Each line is NEW channel treated in `Year_First_Implemented` (maintenance is never in the layer), so miles sum
   across seasons. Use `Length_Miles` (fallback `Length_Kilometer`); never `Shape__Length` (Web Mercator, ~25% long).
   Miles follow project/area/year filters, never the structure-type filter. Interface wording: "miles of LTPBR treatment".
-- Area detail boxes: "LTPBR Implementation" (as-builts), "Structure Designs" / "New structure design and maintenance specifications"
-  (specs), "Project Area Attributes" (watershed + fish). Summary values are coloured pills (`.pill` classes in styles.css).
+- Area detail boxes, in this order: "Project Area Attributes" (watershed + fish), "LTPBR Implementation" (as-builts),
+  "Structure Designs" / "New structure design and maintenance specifications" (specs), "Repeat Photo Points".
+  Summary values are coloured pills (`.pill` classes in styles.css).
+- Main view tabs: "Map", "LTPBR Photos" (as-built structure photos), "Build stats".
 - Interface names: HUC8 = "Watershed", HUC12 = "Subwatershed". Sidebar cards show the dominant
   subwatershed + native salmonids; the area detail shows the full watershed and fish context.
 - Never open/re-save the data CSVs in Excel (it turns 12-digit HUC codes into 1.6E+11).
@@ -103,6 +105,9 @@ Script order in `index.html` matters: config → util → data → map → photo
   by `Area_Name`. Map layer is off until turned on ("Photo points" quick switch, layer control, tab switch, or opening the tab /
   choosing a point). Marker wedge = `Photo_Direction`; hollow marker = no repeat photos yet. Downloads are named
   `YYYYMMDD_Area_Photo_Point_<Number>_ATTID.jpg` (`p.fileName`). Points with no Area_Name and `excludeNames` are hidden.
+  Photo point cards show the start of `Description` (`DESC_CHARS`, word-boundary cut, full text on hover); search covers it too.
+  The viewer has no side panel: date, status, notes and downloads (or the Left/Right pickers in Before / after) sit in a
+  small translucent rounded panel floating over the lower-left of the photo (`.ppv-info`).
 
 ## Testing checklist (run after every change)
 Test on the live site after pushing (or open `index.html` locally), and check:
@@ -118,8 +123,8 @@ Test on the live site after pushing (or open `index.html` locally), and check:
 6b. Build stats → switch to "Structure designs: needs construction" (when `design.url` is set; `#show=needs`): KPIs, both charts, area × spec type table, list,
     CSV and GPX download; spec rings on the map, completed specs off until toggled in the layer control.
 6c. Basemap tiles actually load (tile services do get retired).
-6d. Area cards show subwatershed + salmonids; clicking an area shows three pill boxes: LTPBR Implementation,
-    Structure Designs (unbuilt specs) and Project Area Attributes (watershed + native fish).
+6d. Area cards show subwatershed + salmonids; clicking an area shows pill boxes in order: Project Area Attributes
+    (watershed + native fish), LTPBR Implementation, Structure Designs (unbuilt specs), Repeat Photo Points.
 6e. Native trout tab: 11 cards in three groups; a card opens its report (‹ › step through species, ✕ returns to the list);
     Lahontan Stream/Lake toggle swaps the art; area chips open the area; the map fits and highlights the species' areas;
     salmonid pills in an area's details open the species report; `#fish=california-golden` deep-links.
